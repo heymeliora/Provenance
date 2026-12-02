@@ -9,7 +9,6 @@ namespace Provenance.Wpf.Views.Dialogs;
 
 internal static class ReadmeDocument
 {
-    private static readonly double[] HeadingSizes = [22, 18, 15.5, 14, 13, 13];
     private static readonly Thickness BlockGap = new(0, 0, 0, 10), ItemGap = new(0, 0, 0, 4);
 
     public static async Task<FlowDocument> BuildAsync(MarkdownDoc doc, Action<Uri> openLink, CancellationToken cancel)
@@ -32,9 +31,7 @@ internal static class ReadmeDocument
 
     private static FlowDocument NewPage()
     {
-        var page = new FlowDocument { PagePadding = new Thickness(18, 12, 18, 14), FontSize = 13, TextAlignment = TextAlignment.Left };
-        page.SetResourceReference(FlowDocument.FontFamilyProperty, "Font.Body");
-        page.SetResourceReference(FlowDocument.ForegroundProperty, "Text.1");
+        var page = new FlowDocument();
         return page;
     }
 
@@ -57,7 +54,6 @@ internal static class ReadmeDocument
     {
         if (!leftOut) return;
         var note = new Paragraph(new Run("The rest of this file was left out.")) { FontStyle = FontStyles.Italic, Margin = new Thickness(0, 4, 0, 0) };
-        note.SetResourceReference(TextElement.ForegroundProperty, "Text.3");
         page.Blocks.Add(note);
     }
 
@@ -66,13 +62,7 @@ internal static class ReadmeDocument
         switch (block)
         {
             case MdHeading heading:
-                var title = new Paragraph { FontSize = HeadingSizes[heading.Level - 1], FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, heading.Level < 3 ? 8 : 4, 0, 8) };
-                if (heading.Level < 3)
-                {
-                    title.Padding = new Thickness(0, 0, 0, 4);
-                    title.BorderThickness = new Thickness(0, 0, 0, 1);
-                    title.SetResourceReference(Block.BorderBrushProperty, "Border.Pane");
-                }
+                var title = new Paragraph { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 8) };
                 title.Inlines.AddRange(heading.Text.Select(i => ToInline(i, openLink)));
                 return title;
             case MdParagraph paragraph:
@@ -80,15 +70,12 @@ internal static class ReadmeDocument
                 text.Inlines.AddRange(paragraph.Text.Select(i => ToInline(i, openLink)));
                 return text;
             case MdCode code:
-                var box = new Paragraph { FontSize = 12.5, Padding = new Thickness(10, 8, 10, 8), Margin = BlockGap, BorderThickness = new Thickness(1) };
+                var box = new Paragraph { Margin = BlockGap };
                 foreach (var line in code.Text.Split('\n'))
                 {
                     if (box.Inlines.Count > 0) box.Inlines.Add(new LineBreak());
                     box.Inlines.Add(new Run(line));
                 }
-                box.SetResourceReference(TextElement.FontFamilyProperty, "Font.Mono");
-                box.SetResourceReference(TextElement.BackgroundProperty, "Surface.2");
-                box.SetResourceReference(Block.BorderBrushProperty, "Border.Hair");
                 return box;
             case MdList list:
                 var items = new List
@@ -105,24 +92,20 @@ internal static class ReadmeDocument
                 }
                 return items;
             case MdQuote quote:
-                var aside = new Section { Margin = BlockGap, Padding = new Thickness(12, 2, 0, 0), BorderThickness = new Thickness(3, 0, 0, 0) };
-                aside.SetResourceReference(TextElement.ForegroundProperty, "Text.2");
-                aside.SetResourceReference(Block.BorderBrushProperty, "Border.Pane");
+                var aside = new Section { Margin = BlockGap, Padding = new Thickness(12, 0, 0, 0) };
                 aside.Blocks.AddRange(quote.Blocks.Select(b => ToBlock(b, ItemGap, openLink)));
                 return aside;
             case MdTable table:
                 return ToTable(table, openLink);
             default:
-                var rule = new Paragraph { FontSize = 1, Margin = new Thickness(0, 6, 0, 14), BorderThickness = new Thickness(0, 1, 0, 0) };
-                rule.SetResourceReference(Block.BorderBrushProperty, "Border.Pane");
+                var rule = new Paragraph { Margin = new Thickness(0, 6, 0, 14) };
                 return rule;
         }
     }
 
     private static Table ToTable(MdTable table, Action<Uri> openLink)
     {
-        var grid = new Table { CellSpacing = 0, Margin = BlockGap, BorderThickness = new Thickness(1, 1, 0, 0) };
-        grid.SetResourceReference(Block.BorderBrushProperty, "Border.Pane");
+        var grid = new Table { CellSpacing = 0, Margin = BlockGap };
         // a flow table can't size a column to what's in it, so each gets a share by its longest cell
         for (int c = 0; c < table.Header.Count; c++)
         {
@@ -142,14 +125,12 @@ internal static class ReadmeDocument
         if (header)
         {
             row.FontWeight = FontWeights.SemiBold;
-            row.SetResourceReference(TextElement.BackgroundProperty, "Surface.2");
         }
         foreach (var cell in cells)
         {
             var text = new Paragraph { Margin = new Thickness(0) };
             text.Inlines.AddRange(cell.Select(i => ToInline(i, openLink)));
-            var box = new TableCell(text) { Padding = new Thickness(8, 5, 8, 5), BorderThickness = new Thickness(0, 0, 1, 1) };
-            box.SetResourceReference(TableCell.BorderBrushProperty, "Border.Pane");
+            var box = new TableCell(text) { Padding = new Thickness(8, 5, 8, 5) };
             row.Cells.Add(box);
         }
         return row;
@@ -172,8 +153,6 @@ internal static class ReadmeDocument
                 return new Run(text.Text);
             case MdCodeSpan code:
                 var mono = new Run(code.Text);
-                mono.SetResourceReference(TextElement.FontFamilyProperty, "Font.Mono");
-                mono.SetResourceReference(TextElement.BackgroundProperty, "Surface.2");
                 return mono;
             case MdStyle style:
                 var span = style.Bold ? new Span { FontWeight = FontWeights.Bold } : new Span { FontStyle = FontStyles.Italic };
@@ -183,7 +162,6 @@ internal static class ReadmeDocument
                 // no NavigateUri, so the only thing a press ever does is hand the address over
                 var hyperlink = new Hyperlink();
                 if (link.Inner is not [MdText shown] || !Uri.TryCreate(shown.Text, UriKind.Absolute, out var typed) || typed != link.Web) hyperlink.ToolTip = link.Web.AbsoluteUri;
-                hyperlink.SetResourceReference(TextElement.ForegroundProperty, "Primary");
                 hyperlink.Click += (_, _) => openLink(link.Web);
                 hyperlink.Inlines.AddRange(link.Inner.Select(i => ToInline(i, openLink)));
                 return hyperlink;

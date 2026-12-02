@@ -7,16 +7,6 @@ namespace Provenance.Wpf.Controls;
 
 public class AppWindow : Window
 {
-    public static readonly DependencyProperty CardMarginProperty = DependencyProperty.Register(
-        nameof(CardMargin), typeof(Thickness), typeof(AppWindow), new PropertyMetadata(new Thickness(14)));
-
-    public static readonly DependencyProperty WideShadowProperty = DependencyProperty.Register(
-        nameof(WideShadow), typeof(bool), typeof(AppWindow), new PropertyMetadata(false));
-
-    public Thickness CardMargin { get => (Thickness)GetValue(CardMarginProperty); set => SetValue(CardMarginProperty, value); }
-
-    public bool WideShadow { get => (bool)GetValue(WideShadowProperty); set => SetValue(WideShadowProperty, value); }
-
     public bool CloseOnEscape { get; set; } = true;
 
     protected bool OwnerClosing { get; private set; }
@@ -38,16 +28,10 @@ public class AppWindow : Window
         if (Height > room) Height = room;
     }
 
-    public override void OnApplyTemplate()
-    {
-        base.OnApplyTemplate();
-        if (!WindowFrame.Rounded && GetTemplateChild("Card") is Border card) card.CornerRadius = new CornerRadius(0);
-    }
-
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        WindowFrame.Apply(this);
+        WindowFrame.TrackMaximizeBounds(this);
     }
 
     // KeyDown, not PreviewKeyDown, so an open dropdown or menu gets its Esc first

@@ -76,14 +76,7 @@ public sealed class StatusMark : ContentControl
             Content = new Image { Source = icon, Stretch = Stretch.Uniform };
             return;
         }
-        var dot = new Ellipse { Width = 9, Height = 9 };
-        dot.SetResourceReference(Shape.FillProperty, key switch
-        {
-            "online" => "State.Online",
-            "away" => "State.Warn",
-            "busy" => "State.Down",
-            _ => "Text.3",
-        });
+        var dot = new Ellipse { Width = 9, Height = 9, Fill = SystemColors.ControlTextBrush };
         Content = dot;
     }
 }

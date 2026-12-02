@@ -56,7 +56,6 @@ public sealed partial class ChatRoomsViewModel : ObservableObject, IDisposable
         _emote = emote;
         var grounds = ChatColours.Grounds();
         for (int i = 0; i < ChatLook.Colours; i++) ColourChoices.Add(new ChatColourItem(i, ChatColours.LineBrush(ChatLook.PickerArgb(i), grounds)));
-        AppTheme.Changed += OnThemeChanged;
         for (int i = 1; i <= ChatLook.Emotes; i++)
             if (emote?.Invoke(i) is { } img) EmoteChoices.Add(new ChatEmoteItem(i, img));
         _social.SnapshotApplied += OnSnapshot;
@@ -115,9 +114,9 @@ public sealed partial class ChatRoomsViewModel : ObservableObject, IDisposable
         return null;
     }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(InLobby), nameof(InRoom), nameof(CanMaster)), NotifyCanExecuteChangedFor(nameof(EnterCommand), nameof(ExitCommand), nameof(CreateRoomCommand))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(InLobby), nameof(InRoom), nameof(LobbyVisible), nameof(RoomVisible), nameof(CanMaster)), NotifyCanExecuteChangedFor(nameof(EnterCommand), nameof(ExitCommand), nameof(CreateRoomCommand))]
     private Page _current = Page.Lobby;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Available), nameof(CanRetry))] private string? _unavailable;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Available), nameof(CanRetry), nameof(LobbyVisible), nameof(RoomVisible))] private string? _unavailable;
     [ObservableProperty] private string _zonesNote = "";
     [ObservableProperty] private string _roomsNote = "";
     [ObservableProperty] private string _pageText = "";
@@ -143,6 +142,8 @@ public sealed partial class ChatRoomsViewModel : ObservableObject, IDisposable
     public bool CanRetry => Unavailable is not null && Unavailable != GameRunningText;
     public bool InLobby => Current == Page.Lobby;
     public bool InRoom => Current == Page.Room;
+    public bool LobbyVisible => Available && InLobby;
+    public bool RoomVisible => Available && InRoom;
     public bool Busy => BusyText.Length > 0;
 
     partial void OnBusyTextChanged(string value) => OnPropertyChanged(nameof(Busy));
@@ -657,16 +658,6 @@ public sealed partial class ChatRoomsViewModel : ObservableObject, IDisposable
         };
     }
 
-    private void OnThemeChanged()
-    {
-        var grounds = ChatColours.Grounds();
-        for (int i = 0; i < ColourChoices.Count; i++)
-            ColourChoices[i] = ColourChoices[i] with { Swatch = ChatColours.LineBrush(ChatLook.PickerArgb(ColourChoices[i].Pick), grounds) };
-        for (int i = 0; i < Lines.Count; i++)
-            if (Lines[i].Argb is { } argb) Lines[i] = Lines[i] with { Colour = ChatColours.LineBrush(argb, grounds) };
-        OnPropertyChanged(nameof(PickedColour));
-    }
-
     private void AddLine(long seq, string text, string style, DateTimeOffset? when = null) =>
         Lines.Add(new ChatLineItem(seq, text, style, when ?? DateTimeOffset.Now));
 
@@ -689,7 +680,6 @@ public sealed partial class ChatRoomsViewModel : ObservableObject, IDisposable
         _disposed = true;
         _social.SnapshotApplied -= OnSnapshot;
         _social.PropertyChanged -= OnSocialChanged;
-        AppTheme.Changed -= OnThemeChanged;
         Timestamps.Changed -= RefreshTimes;
         _tick.Stop();
         Leave();

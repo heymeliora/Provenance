@@ -1,0 +1,32 @@
+<Window x:Class="Provenance.WinUI.Views.Main.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Provenance">
+    <Grid x:Name="Root" Padding="16" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <InfoBar x:Name="Notification" IsOpen="False" IsClosable="True" />
+        <Pivot x:Name="Feeds" Grid.Row="1" Visibility="Collapsed">
+            <PivotItem Header="News">
+                <ListView x:Name="News" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenArticle"
+                          DisplayMemberPath="Title" AutomationProperties.Name="PlayOnline news" />
+            </PivotItem>
+            <PivotItem Header="Service status">
+                <ListView x:Name="Status" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenArticle"
+                          DisplayMemberPath="Title" AutomationProperties.Name="PlayOnline service status" />
+            </PivotItem>
+            <PivotItem x:Name="AccountsTab" Header="Accounts" />
+            <PivotItem x:Name="FriendsTab" Header="Friends" />
+            <PivotItem x:Name="RequestsTab" Header="Requests" />
+            <PivotItem x:Name="GroupsTab" Header="Groups" />
+            <PivotItem x:Name="MessagesTab" Header="Messages" />
+            <PivotItem x:Name="BackupsTab" Header="Backups" />
+            <PivotItem x:Name="SettingsTab" Header="Settings" />
+            <PivotItem Header="World status">
+                <ListView x:Name="Worlds" SelectionMode="None" AutomationProperties.Name="FINAL FANTASY XI world status" />
+            </PivotItem>
+        </Pivot>
+    </Grid>
+</Window>

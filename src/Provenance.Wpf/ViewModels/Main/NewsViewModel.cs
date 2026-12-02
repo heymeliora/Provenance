@@ -16,7 +16,6 @@ public partial class NewsViewModel : ObservableObject
     private readonly TimeProvider _time;
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
     private readonly DispatcherTimer _slideTimer, _worldsTimer;
-    private int _slideFrom = -1;
 
     public NewsViewModel(FeedService feeds, UiThread ui, Action<string?> openLink, TimeProvider? time = null)
     {
@@ -33,8 +32,6 @@ public partial class NewsViewModel : ObservableObject
             await LoadWorldsAsync();
         });
     }
-
-    public event Action<int>? Slid;
 
     public ObservableCollection<FeedItem> NewsItems { get; } = new();
     public ObservableCollection<FeedItem> StatusItems { get; } = new();
@@ -177,18 +174,8 @@ public partial class NewsViewModel : ObservableObject
         CurrentNewsIndex = ((CurrentNewsIndex + delta) % NewsItems.Count + NewsItems.Count) % NewsItems.Count;
     }
 
-    private void RaiseSlid(int now)
-    {
-        int n = NewsItems.Count, was = _slideFrom;
-        if (now < 0) return;
-        _slideFrom = now;
-        if (n < 2 || was < 0 || was >= n || was == now) return;
-        Slid?.Invoke(now == (was + 1) % n ? 1 : now == (was - 1 + n) % n ? -1 : Math.Sign(now - was));
-    }
-
     partial void OnCurrentNewsIndexChanged(int value)
     {
-        RaiseSlid(value);
         if (value < 0 || value >= NewsItems.Count) return;   // the ListBox pushes -1 while the list's rebuilt
         CurrentNews = NewsItems[value];
         RestartSlides();

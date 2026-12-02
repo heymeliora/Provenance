@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RootNamespace>Provenance.WinUI</RootNamespace>
+    <AssemblyName>Provenance</AssemblyName>
+    <Product>Provenance</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NativeToolsDir Condition="'$(NativeToolsDir)' == ''">..\..\native\bin</NativeToolsDir>
+    <!-- Windows App SDK compiles a generated P/Invoke initializer outside our Win32 source folder. -->
+    <NoWarn>$(NoWarn);RS0030</NoWarn>
+    <ApplicationIcon>$(ProvenanceAssetsDir)\app\provenance.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Provenance.Launcher\CloseRequestName.cs" Link="Services\CloseRequestName.cs" />
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <NativeFile Include="$(NativeToolsDir)\pol_hook.dll" />
+    <NativeFile Include="$(NativeToolsDir)\Provenance Watcher.exe" />
+    <NativeFile Include="$(NativeToolsDir)\Provenance - PlayOnline Uninstall.exe" />
+    <NativeFile Include="$(NativeToolsDir)\Provenance - FINAL FANTASY XI Uninstall.exe" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Velopack" />
+    <ProjectReference Include="..\Provenance.Common\Provenance.Common.csproj" />
+    <ProjectReference Include="..\Provenance.OtpHelper\Provenance.OtpHelper.csproj" ReferenceOutputAssembly="false" />
+    <Content Include="@(NativeFile)" Link="native\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="RequireAssets" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(ProvenanceAssetsDir)' == '' or !Exists('$(ProvenanceAssetsDir)\app\provenance.ico')"
+           Text="Provenance's images aren't here. Run tools\get-assets.ps1 to download them, or set PROVENANCE_ASSETS to a folder that has them." />
+    <PropertyGroup Condition="Exists('$(ProvenanceAssetsDir)\.fetched')">
+      <FetchedAssets>$([System.IO.File]::ReadAllText('$(ProvenanceAssetsDir)\.fetched').Trim())</FetchedAssets>
+      <PinnedAssets>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\tools\assets.json')), '(?s).*sha256\W{1,6}([0-9a-f]{64}).*', '$1'))</PinnedAssets>
+    </PropertyGroup>
+    <Error Condition="Exists('$(ProvenanceAssetsDir)\.fetched') and '$(FetchedAssets)' != '$(PinnedAssets)'"
+           Text="The images in $(ProvenanceAssetsDir) are another commit's. Run tools\get-assets.ps1 to download this one's." />
+  </Target>
+
+  <Target Name="RequireNatives" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <MissingNativeFile Include="@(NativeFile)" Condition="!Exists('%(NativeFile.FullPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(MissingNativeFile)' != ''"
+           Text="Missing from $(NativeToolsDir): @(MissingNativeFile->'%(Filename)%(Extension)', ', '). Run native\build-native.ps1 first to build them." />
+  </Target>
+
+  <Target Name="CopyOtpHelper" AfterTargets="Build">
+    <ItemGroup>
+      <OtpHelperFile Include="..\Provenance.OtpHelper\bin\$(Configuration)\net10.0-windows\$(RuntimeIdentifier)\Provenance 1Password Helper.*" Exclude="**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(OtpHelperFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishOtpHelper" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(OtpHelperFile)" Condition="'%(OtpHelperFile.Extension)' == '.dll' Or '%(OtpHelperFile.Filename)' == 'Provenance 1Password Helper.deps'" RelativePath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

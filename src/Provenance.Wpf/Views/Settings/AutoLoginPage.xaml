@@ -5,56 +5,47 @@
              xmlns:settings="clr-namespace:Provenance.Wpf.ViewModels.Settings">
     <ScrollViewer VerticalScrollBarVisibility="Visible">
         <StackPanel Margin="28,22">
-            <TextBlock Text="Auto-login" Style="{StaticResource Section}" />
-            <TextBlock Style="{StaticResource IntroText}" Margin="0,0,0,14"
+            <TextBlock Text="Auto-login" />
+            <TextBlock Margin="0,0,0,14"
                        Text="{x:Static settings:AutoLoginSettings.IntroText}" />
-            <Border Style="{StaticResource Card}">
+            <Border>
                 <HeaderedContentControl Header="Accept the licence agreement" Tag="{Binding LicenceHelp}">
-                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding AcceptLicence}"
+                    <ToggleButton IsChecked="{Binding AcceptLicence}"
                                   IsEnabled="{Binding LicenceForced, Converter={StaticResource InvertBool}}"
                                   AutomationProperties.Name="Accept the licence agreement" />
                 </HeaderedContentControl>
             </Border>
-            <TextBlock Text="Characters" Style="{StaticResource Section}" />
-            <TextBlock Text="You haven't added any accounts yet. Press ADD ACCOUNT on the main window to add one."
-                       Style="{StaticResource ShowWhenZero}" behaviours:State.Count="{Binding Rows.Count}" />
+            <TextBlock Text="Characters" />
+            <TextBlock Text="You haven't added any accounts yet. Press ADD ACCOUNT on the main window to add one." behaviours:State.Count="{Binding Rows.Count}" />
             <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="{StaticResource Radius.Panel}" Background="{DynamicResource Surface.1}"
-                                BorderBrush="{DynamicResource Border.Hair}" BorderThickness="1">
-                            <StackPanel>
+                        <StackPanel Margin="0,0,0,8">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.NoCharactersText}" FontSize="11" TextWrapping="Wrap"
-                                               Style="{StaticResource Help}"
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.NoCharactersText}" TextWrapping="Wrap"
                                                Visibility="{Binding HasCharacters, Converter={StaticResource InvertBoolToVis}}" />
                                 </StackPanel>
-                                <ComboBox Grid.Column="1" Width="220" Margin="0" Padding="10,6" ItemsSource="{Binding Choices}"
-                                          SelectedIndex="{Binding Index}"
-                                          AutomationProperties.Name="{Binding DropdownName}" />
+                                <ComboBox Grid.Column="1" Width="220" Margin="0" ItemsSource="{Binding Choices}"
+                                          SelectedIndex="{Binding Index}" AutomationProperties.Name="{Binding DropdownName}" />
                             </Grid>
                             <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
                                 <StackPanel Margin="0,0,10,0">
-                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartText}" FontSize="13" TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartHelpText}" FontSize="11" TextWrapping="Wrap"
-                                               Style="{StaticResource Help}" />
-                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartNeedsText}" FontSize="11" TextWrapping="Wrap"
-                                               Style="{StaticResource Help}" />
-                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartOtpText}" FontSize="11" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource State.Down}" Margin="0,4,0,0"
+                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartHelpText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartNeedsText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Static settings:AutoLoginSettings.RestartOtpText}" TextWrapping="Wrap" Margin="0,4,0,0"
                                                Visibility="{Binding UsesOtp, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Top" IsChecked="{Binding Restart}"
+                                <ToggleButton Grid.Column="1" VerticalAlignment="Top" IsChecked="{Binding Restart}"
                                               AutomationProperties.Name="{Binding RestartName}" />
                             </Grid>
-                            </StackPanel>
-                        </Border>
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Style="{StaticResource Help}" Margin="0,6,0,0" TextWrapping="Wrap"
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap"
                        Text="{x:Static settings:AutoLoginSettings.OthersText}" />
         </StackPanel>
     </ScrollViewer>

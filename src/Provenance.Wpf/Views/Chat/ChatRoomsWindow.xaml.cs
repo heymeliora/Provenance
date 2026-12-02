@@ -138,16 +138,12 @@ public partial class ChatRoomsWindow : AppWindow
     internal System.Windows.Controls.Primitives.Popup EmotePopup(FrameworkElement button)
     {
         var panel = new System.Windows.Controls.Primitives.UniformGrid { Columns = 8 };
-        var none = new Button { Content = "NO", Width = 34, Height = 34, Margin = new Thickness(2), Padding = new Thickness(0),
-                                Style = (Style)FindResource("IconButton"), FontSize = 11 };
+        var none = new Button { Content = "NO", Width = 34, Height = 34, Margin = new Thickness(2), Padding = new Thickness(0) };
         System.Windows.Automation.AutomationProperties.SetName(none, "No emoticon");
-        var frame = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(6), Child = panel };
-        frame.SetResourceReference(Border.BackgroundProperty, "Surface.2");
-        frame.SetResourceReference(Border.BorderBrushProperty, "Border.Window");
         var popup = new System.Windows.Controls.Primitives.Popup
         {
             PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Top, StaysOpen = false,
-            AllowsTransparency = true, Child = frame,
+            Child = panel,
         };
         none.Click += (_, _) => { _vm.Emoticon = 0; popup.IsOpen = false; };
         panel.Children.Add(none);
@@ -156,7 +152,7 @@ public partial class ChatRoomsWindow : AppWindow
             var b = new Button
             {
                 Content = new Image { Source = f.Image, Width = 32, Height = 32 }, Width = 34, Height = 34, Margin = new Thickness(2),
-                Padding = new Thickness(0), Style = (Style)FindResource("IconButton"),
+                Padding = new Thickness(0),
             };
             System.Windows.Automation.AutomationProperties.SetName(b, f.Name);
             b.Click += (_, _) => { _vm.Emoticon = f.Index; popup.IsOpen = false; };

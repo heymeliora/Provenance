@@ -5,79 +5,71 @@
              xmlns:controls="clr-namespace:Provenance.Wpf.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Visible">
         <StackPanel Margin="28,22">
-            <TextBlock Text="Multi-account mode" Style="{StaticResource Section}" />
-            <TextBlock Style="{StaticResource IntroText}" Margin="0,0,0,8"
+            <TextBlock Text="Multi-account mode" />
+            <TextBlock Margin="0,0,0,8"
                        Text="Press Start all accounts on the main window to log in to each account you turn on here and start FINAL FANTASY XI for it, one after another, in this order." />
-            <TextBlock Style="{StaticResource Help}" Margin="0,0,0,14"
+            <TextBlock Margin="0,0,0,14"
                        Text="Each account starts once the one before it is in the game. If an account uses a one-time password, Provenance asks for it when that account's turn comes." />
-            <TextBlock Style="{StaticResource WarnText}" Margin="0,0,0,12"
+            <TextBlock Margin="0,0,0,12"
                        Text="You must use either Windower or Ashita with Provenance to use multi-account login."
                        Visibility="{Binding MultiHasThirdPartyHook, Converter={StaticResource InvertBoolToVis}}" />
-            <TextBlock Style="{StaticResource WarnText}" Margin="0,0,0,12"
+            <TextBlock Margin="0,0,0,12"
                        Text="Provenance is starting your accounts. You can change these settings once it's finished."
                        Visibility="{Binding MultiRunGoing, Converter={StaticResource BoolToVis}}" />
-            <StackPanel IsEnabled="{Binding MultiEditable}" Style="{StaticResource DimWhenOff}">
-                <Border Style="{StaticResource Card}">
+            <StackPanel IsEnabled="{Binding MultiEditable}">
+                <Border>
                     <StackPanel>
                         <HeaderedContentControl Header="Continue multi-login process on error"
                                                 Tag="When an account can't log in, Provenance carries on with the rest. Off, it stops there.">
-                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding MultiContinueOnError}"
+                            <ToggleButton IsChecked="{Binding MultiContinueOnError}"
                                           AutomationProperties.Name="Continue multi-login process on error" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="Close Provenance when finished"
                                                 Tag="Closes Provenance once all your accounts are logged in. If one has a problem, it stays open so you can see what went wrong.">
-                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding MultiCloseWhenFinished}"
+                            <ToggleButton IsChecked="{Binding MultiCloseWhenFinished}"
                                           AutomationProperties.Name="Close Provenance when finished" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="Start all accounts when Provenance opens"
                                                 Tag="Starts the accounts turned on below as soon as Provenance opens, as if you'd pressed Start all accounts. Hold Shift while it opens to turn this off.">
-                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding MultiStartAtOpen}"
+                            <ToggleButton IsChecked="{Binding MultiStartAtOpen}"
                                           AutomationProperties.Name="Start all accounts when Provenance opens" />
                         </HeaderedContentControl>
                     </StackPanel>
                 </Border>
-                <TextBlock Text="You haven't added any accounts yet. Press ADD ACCOUNT on the main window to add one."
-                           Style="{StaticResource ShowWhenZero}" behaviours:State.Count="{Binding MultiAccountRows.Count}" />
+                <TextBlock Text="You haven't added any accounts yet. Press ADD ACCOUNT on the main window to add one." behaviours:State.Count="{Binding MultiAccountRows.Count}" />
                 <ItemsControl ItemsSource="{Binding MultiAccountRows}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="{StaticResource Radius.Panel}" Background="{DynamicResource Surface.1}"
-                                    BorderBrush="{DynamicResource Border.Hair}" BorderThickness="1">
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                                    <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding Problem, StringFormat=Turned off: {0}}" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource State.Warn}"
-                                                   Visibility="{Binding Problem, Converter={StaticResource NullToVisibilityConverter}}" />
-                                        <TextBlock Text="{Binding ProfileNeeded}" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource State.Warn}"
-                                                   Visibility="{Binding ProfileNeeded, Converter={StaticResource NullToVisibilityConverter}}" />
-                                        <TextBlock Text="Edit this account's login details to turn it on again." FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource State.Warn}"
-                                                   Visibility="{Binding CredentialsRefused, Converter={StaticResource BoolToVis}}" />
-                                    </StackPanel>
-                                    <ComboBox Grid.Column="1" Width="200" Margin="0" Padding="10,6"
-                                              ItemsSource="{Binding DataContext.MultiProfileChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                              SelectedItem="{Binding ThirdPartyHookProfile}" IsEnabled="{Binding Enabled}"
-                                              ToolTip="{Binding DataContext.MultiProfileLabel, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                              Visibility="{Binding DataContext.MultiHasThirdPartyHook, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVis}}" />
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
-                                        <Button Width="32" Height="32" Padding="0" Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
-                                                Command="{Binding DataContext.MoveMultiUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}" ToolTip="Start earlier" AutomationProperties.Name="Start earlier">
-                                            <controls:SvgIcon Glyph="up" Width="20" Height="20" />
-                                        </Button>
-                                        <Button Width="32" Height="32" Padding="0" Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
-                                                Command="{Binding DataContext.MoveMultiDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}" ToolTip="Start later" AutomationProperties.Name="Start later">
-                                            <controls:SvgIcon Glyph="down" Width="20" Height="20" />
-                                        </Button>
-                                    </StackPanel>
-                                    <CheckBox Grid.Column="3" Margin="8,0,0,0" IsChecked="{Binding Enabled}" VerticalAlignment="Center"
-                                              IsEnabled="{Binding CredentialsRefused, Converter={StaticResource InvertBool}}"
-                                              ToolTip="Start this account when you press Start all accounts"
-                                              AutomationProperties.Name="{Binding Name, StringFormat=Start {0} in multi-account mode}" />
-                                </Grid>
-                            </Border>
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Problem, StringFormat=Turned off: {0}}" TextWrapping="Wrap"
+                                               Visibility="{Binding Problem, Converter={StaticResource NullToVisibilityConverter}}" />
+                                    <TextBlock Text="{Binding ProfileNeeded}" TextWrapping="Wrap"
+                                               Visibility="{Binding ProfileNeeded, Converter={StaticResource NullToVisibilityConverter}}" />
+                                    <TextBlock Text="Edit this account's login details to turn it on again." TextWrapping="Wrap"
+                                               Visibility="{Binding CredentialsRefused, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Width="200" Margin="0"
+                                          ItemsSource="{Binding DataContext.MultiProfileChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                          SelectedItem="{Binding ThirdPartyHookProfile}" IsEnabled="{Binding Enabled}"
+                                          ToolTip="{Binding DataContext.MultiProfileLabel, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                          Visibility="{Binding DataContext.MultiHasThirdPartyHook, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVis}}" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <Button Command="{Binding DataContext.MoveMultiUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" ToolTip="Start earlier" AutomationProperties.Name="Start earlier">
+                                        <controls:SvgIcon Glyph="up" Width="20" Height="20" />
+                                    </Button>
+                                    <Button Command="{Binding DataContext.MoveMultiDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" ToolTip="Start later" AutomationProperties.Name="Start later">
+                                        <controls:SvgIcon Glyph="down" Width="20" Height="20" />
+                                    </Button>
+                                </StackPanel>
+                                <CheckBox Grid.Column="3" Margin="8,0,0,0" IsChecked="{Binding Enabled}" VerticalAlignment="Center"
+                                          IsEnabled="{Binding CredentialsRefused, Converter={StaticResource InvertBool}}"
+                                          ToolTip="Start this account when you press Start all accounts"
+                                          AutomationProperties.Name="{Binding Name, StringFormat=Start {0} in multi-account mode}" />
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

@@ -1,59 +1,17 @@
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
-using Provenance.Wpf.Services;
 using Provenance.Wpf.Win32;
 
 namespace Provenance.Wpf.Controls;
 
 internal static class WindowFrame
 {
-    public const double Radius = 8;
-    private const string Edge = "Border.Window";
-
-    // WindowChrome gives these windows a window region, which DWM rounds fine from 24H2 on, older builds get the square frame
-    internal static bool Rounded { get; set; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100);
-
-    public static void Apply(Window w)
+    public static void TrackMaximizeBounds(Window w)
     {
-        if (w.AllowsTransparency) return;
         var hwnd = new WindowInteropHelper(w).Handle;
         HwndSource.FromHwnd(hwnd)?.AddHook(Hook);
-        if (Rounded && RoundCorners(hwnd))
-        {
-            // the docs only promise DWM stops rounding a maximised window, not that the line goes too
-            Action edge = () => DwmEdge(w, hwnd, ((SolidColorBrush)w.FindResource(Edge)).Color);
-            edge();
-            w.StateChanged += (_, _) => edge();
-            AppTheme.Changed += edge;
-            w.Closed += (_, _) => AppTheme.Changed -= edge;
-            return;
-        }
-        w.SetResourceReference(Control.BorderBrushProperty, Edge);
-        WpfEdge(w, VisualTreeHelper.GetDpi(w));
-        w.StateChanged += (_, _) => WpfEdge(w, VisualTreeHelper.GetDpi(w));
-        w.DpiChanged += (_, e) => WpfEdge(w, e.NewDpi);
-    }
-
-    private static bool RoundCorners(IntPtr hwnd)
-    {
-        int round = DWMWCP_ROUND;
-        return Dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int)) == 0;
-    }
-
-    private static void DwmEdge(Window w, IntPtr hwnd, Color edge)
-    {
-        int colour = w.WindowState == WindowState.Maximized ? DWMWA_COLOR_NONE : edge.R | edge.G << 8 | edge.B << 16;
-        Dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref colour, sizeof(int));
-    }
-
-    // whole device pixels, or at 150% the line and everything inside it sits on half pixels and goes soft
-    private static void WpfEdge(Window w, DpiScale dpi)
-    {
-        double line = Math.Max(1, Math.Round(dpi.DpiScaleX, MidpointRounding.AwayFromZero)) / dpi.DpiScaleX;
-        w.BorderThickness = new Thickness(w.WindowState == WindowState.Maximized ? 0 : line);
     }
 
     internal static Rect WorkAreaOf(Window w)
@@ -122,8 +80,6 @@ internal static class WindowFrame
     private static bool SameRect(RECT a, RECT b) =>
         a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
 
-    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_BORDER_COLOR = 34, DWMWCP_ROUND = 2;
-    private const int DWMWA_COLOR_NONE = unchecked((int)0xFFFFFFFE);
     private const uint ABM_GETAUTOHIDEBAREX = 0x0B;
     private const int AbeLeft = 0, AbeTop = 1, AbeRight = 2, AbeBottom = 3;
 

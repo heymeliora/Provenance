@@ -7,27 +7,24 @@
         Width="720" Height="620" ResizeMode="CanResize" MinWidth="520" MinHeight="400"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FocusManager.FocusedElement="{Binding ElementName=BodyText}"
-        Style="{StaticResource AppWindow}"
         CloseOnEscape="False">
 
-    <Grid Background="{DynamicResource Bg.Base}" RowDefinitions="40,Auto,*,Auto">
-        <controls:TitleBar x:Name="Bar" ShowClose="False" />
+    <Grid RowDefinitions="40,Auto,*,Auto">
+        <controls:TitleBar x:Name="Bar" />
 
-        <TextBlock x:Name="IntroText" Grid.Row="1" Margin="18,14,18,8" FontSize="13" TextWrapping="Wrap"
-                   Foreground="{DynamicResource Text.2}" />
+        <TextBlock x:Name="IntroText" Grid.Row="1" Margin="18,14,18,8" TextWrapping="Wrap" />
 
-        <Border Grid.Row="2" Margin="18,0,18,0" CornerRadius="{StaticResource Radius.Panel}" Background="{DynamicResource Surface.1}"
-                BorderBrush="{DynamicResource Border.Hair}" BorderThickness="1">
+        <Border Grid.Row="2" Margin="18,0,18,0">
             <!-- it scrolls itself, an outer ScrollViewer fights it for the wheel -->
-            <TextBox x:Name="BodyText" Style="{StaticResource SelectableText}" FontSize="12.5" TextBlock.LineHeight="18" Padding="14,10"
+            <TextBox x:Name="BodyText" TextBlock.LineHeight="18" Padding="14,10"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" behaviours:KeyScroll.Enabled="True" />
         </Border>
 
-        <Border Grid.Row="3" Margin="0,12,0,0" Style="{StaticResource FooterBar}">
+        <Border Grid.Row="3" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource RedButton}" Content="I DO NOT ACCEPT"
+                <Button Content="I DO NOT ACCEPT"
                         IsCancel="True" Click="OnDecline" />
-                <Button Style="{StaticResource PolButton}" Content="I ACCEPT" Click="OnAccept" Margin="{StaticResource Footer.Gap}" />
+                <Button Content="I ACCEPT" Click="OnAccept" Margin="8,0,0,0" />
             </StackPanel>
         </Border>
     </Grid>

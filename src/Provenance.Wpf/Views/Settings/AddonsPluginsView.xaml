@@ -4,124 +4,46 @@
         xmlns:behaviours="clr-namespace:Provenance.Wpf.Controls.Behaviours"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:Provenance.Wpf.Controls"
-             xmlns:vm="clr-namespace:Provenance.Wpf.ViewModels.Settings"
-             TextElement.Foreground="{DynamicResource Text.1}">
+             xmlns:vm="clr-namespace:Provenance.Wpf.ViewModels.Settings">
     <UserControl.Resources>
-        <Style x:Key="SubTabs" TargetType="ListBox">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-            <Setter Property="ItemsPanel">
-                <Setter.Value>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" />
-                    </ItemsPanelTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="ItemContainerStyle">
-                <Setter.Value>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="Cursor" Value="Hand" />
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Bd" Margin="3,0" Padding="16,8" CornerRadius="{StaticResource Radius.Panel}" Background="Transparent"
-                                            BorderBrush="{DynamicResource Border.Hair}" BorderThickness="1">
-                                        <TextBlock x:Name="Label" Text="{Binding}" FontSize="13" Foreground="{DynamicResource Text.2}"
-                                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface.3}" />
-                                        </Trigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Primary.Muted}" />
-                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Text.1}" />
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <ControlTemplate x:Key="UnderSubTabs" TargetType="ScrollViewer">
-            <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
-                <ListBox ItemsSource="{Binding Tabs}" SelectedIndex="{Binding Tab}" Style="{StaticResource SubTabs}" Margin="25,18,25,6"
-                         Visibility="{Binding HasLists, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Lists" />
-                <ScrollContentPresenter Grid.Row="1" CanContentScroll="{TemplateBinding CanContentScroll}" />
-                <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="{TemplateBinding ScrollableHeight}"
-                           ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
-                           Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" />
-            </Grid>
-        </ControlTemplate>
-
-        <Style x:Key="ListNote" TargetType="TextBlock" BasedOn="{StaticResource Help}">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-            <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource NullToVisibilityConverter}}" />
-        </Style>
 
         <DataTemplate x:Key="Badge">
-            <Border CornerRadius="4" Padding="6,1" Margin="0,1,6,1" VerticalAlignment="Center" ToolTip="{Binding Tip}">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="{DynamicResource Badge.Neutral}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Warn}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Badge.Maintenance}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock Text="{Binding Text}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.1}" />
+            <Border Padding="6,1" Margin="0,1,6,1" VerticalAlignment="Center" ToolTip="{Binding Tip}">
+                <TextBlock Text="{Binding Text}" />
             </Border>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:AddonsPluginsViewModel}">
             <StackPanel>
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Margin" Value="28,22,28,0" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasLists}" Value="True">
-                                <Setter Property="Margin" Value="28,12,28,0" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </StackPanel.Style>
-                <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Section}" />
-                <TextBlock Style="{StaticResource IntroText}" Text="{Binding Message}"
+                <TextBlock Text="{Binding PageTitle}" />
+                <TextBlock Text="{Binding Message}"
                            Visibility="{Binding Message, Converter={StaticResource NullToVisibilityConverter}}" />
                 <StackPanel Visibility="{Binding HasLists, Converter={StaticResource BoolToVis}}">
-                    <Border Style="{StaticResource PlatformCard}" Tag="{Binding CardPlatform}" Margin="0,0,0,12">
+                    <Border Tag="{Binding CardPlatform}" Margin="0,0,0,12">
                         <Grid ColumnDefinitions="Auto,*">
                             <controls:SvgIcon Glyph="plugin" Flat="True" Width="22" Height="22" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding CardHeading}" FontSize="12" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding CardName}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding CardHeading}" />
+                                <TextBlock Text="{Binding CardName}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <TextBlock Style="{StaticResource IntroText}" Text="{Binding Intro}" Margin="0,0,0,14" />
-                    <TextBlock Style="{StaticResource WarnText}" Text="{Binding Problem}" Margin="0,0,0,14"
+                    <TextBlock Text="{Binding Intro}" Margin="0,0,0,14" />
+                    <TextBlock Text="{Binding Problem}" Margin="0,0,0,14"
                                Visibility="{Binding Problem, Converter={StaticResource NullToVisibilityConverter}}" />
-                    <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,18"
+                    <Border Padding="16,10" Margin="0,0,0,18"
                             Visibility="{Binding IsWindower, Converter={StaticResource BoolToVis}}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Use the same addons/plugins for every profile" FontSize="13" TextWrapping="Wrap" />
-                                <TextBlock Style="{StaticResource Help}" Margin="0,2,0,0"
+                                <TextBlock Text="Use the same addons/plugins for every profile" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,2,0,0"
                                            Text="By default, Windower loads the same addons and plugins for every profile. Disable this to instead load different ones for each of your profiles." />
                             </StackPanel>
-                            <ToggleButton Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource Switch}" IsChecked="{Binding UseGlobal}" IsEnabled="{Binding UseGlobalEnabled}"
+                            <ToggleButton Grid.Column="1" Margin="16,0,0,0" IsChecked="{Binding UseGlobal}" IsEnabled="{Binding UseGlobalEnabled}"
                                           AutomationProperties.Name="Use the same addons/plugins for every profile" />
                         </Grid>
                     </Border>
-                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Search}"
-                             materialDesign:HintAssist.Hint="Search by name, author or description"
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Search addons and plugins" />
                 </StackPanel>
             </StackPanel>
@@ -129,114 +51,41 @@
 
         <DataTemplate DataType="{x:Type vm:AddonsHeading}">
             <StackPanel Margin="28,16,28,0">
-                <TextBlock Text="{Binding Help}" Style="{StaticResource Help}" FontSize="12" Margin="0,0,0,10"
+                <TextBlock Text="{Binding Help}" Margin="0,0,0,10"
                            Visibility="{Binding Help, Converter={StaticResource NullToVisibilityConverter}}" />
-                <TextBlock Style="{StaticResource WarnText}" Text="{Binding Warning}" Margin="0,0,0,12"
+                <TextBlock Text="{Binding Warning}" Margin="0,0,0,12"
                            Visibility="{Binding Warning, Converter={StaticResource NullToVisibilityConverter}}" />
-                <TextBlock Text="{Binding Note}" Style="{StaticResource ListNote}" />
+                <TextBlock Text="{Binding Note}" />
             </StackPanel>
         </DataTemplate>
 
-        <Style x:Key="SectionToggle" TargetType="ToggleButton">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Padding" Value="8,6" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource Text.1}" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="{StaticResource Radius.Panel}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover.Fill}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Press.Fill}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Foreground" Value="{DynamicResource Text.3}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
         <DataTemplate DataType="{x:Type vm:AddonsSection}">
             <StackPanel Margin="28,2,28,8">
-                <ToggleButton IsChecked="{Binding IsOpen}" Style="{StaticResource SectionToggle}"
+                <ToggleButton IsChecked="{Binding IsOpen}"
                               AutomationProperties.Name="{Binding Header}" AutomationProperties.HelpText="{Binding Group.Help}">
                     <StackPanel Orientation="Horizontal">
-                        <controls:SvgIcon Glyph="down" Flat="True" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
-                                          Foreground="{DynamicResource Text.3}" RenderTransformOrigin="0.5,0.5">
-                            <controls:SvgIcon.Style>
-                                <Style TargetType="controls:SvgIcon">
-                                    <Setter Property="RenderTransform">
-                                        <Setter.Value>
-                                            <RotateTransform Angle="-90" />
-                                        </Setter.Value>
-                                    </Setter>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsOpen}" Value="True">
-                                            <Setter Property="RenderTransform">
-                                                <Setter.Value>
-                                                    <RotateTransform Angle="0" />
-                                                </Setter.Value>
-                                            </Setter>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </controls:SvgIcon.Style>
+                        <controls:SvgIcon Glyph="down" Flat="True" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center">
                         </controls:SvgIcon>
-                        <TextBlock Text="{Binding Header}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Header}" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
-                <TextBlock Text="{Binding Group.Help}" Style="{StaticResource Help}" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding Group.Help}" Margin="0,2,0,0" />
             </StackPanel>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:AddonRow}">
             <Border Margin="28,0,28,6" Padding="14,10">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Greyed}" Value="True">
-                                <Setter Property="Opacity" Value="0.55" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                     <StackPanel VerticalAlignment="Center">
                         <WrapPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <controls:SvgIcon Glyph="verified" Flat="True" Width="15" Height="15" Margin="-4,0,8,0" VerticalAlignment="Center" Background="Transparent"
+                            <TextBlock Text="{Binding Name}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <controls:SvgIcon Glyph="verified" Flat="True" Width="15" Height="15" Margin="-4,0,8,0" VerticalAlignment="Center"
                                               ToolTip="{Binding VerifiedTip}" AutomationProperties.Name="{Binding VerifiedTip}"
                                               Visibility="{Binding VerifiedTip, Converter={StaticResource NullToVisibilityConverter}}">
-                                <controls:SvgIcon.Style>
-                                    <Style TargetType="controls:SvgIcon">
-                                        <Setter Property="Foreground" Value="{DynamicResource Primary}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Team}" Value="Windower">
-                                                <Setter Property="Foreground" Value="{DynamicResource Platform.Windower}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Team}" Value="Ashita">
-                                                <Setter Property="Foreground" Value="{DynamicResource Platform.Ashita}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </controls:SvgIcon.Style>
                             </controls:SvgIcon>
-                            <TextBlock Text="{Binding Details}" FontSize="11" Foreground="{DynamicResource Text.3}" Margin="0,0,8,0" VerticalAlignment="Center"
+                            <TextBlock Text="{Binding Details}" Margin="0,0,8,0" VerticalAlignment="Center"
                                        Visibility="{Binding Details, Converter={StaticResource NullToVisibilityConverter}}" />
-                            <ItemsControl ItemsSource="{Binding Badges}" ItemTemplate="{StaticResource Badge}" Focusable="False" VerticalAlignment="Center">
+                            <ItemsControl ItemsSource="{Binding Badges}" Focusable="False" VerticalAlignment="Center">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel />
@@ -244,49 +93,28 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </WrapPanel>
-                        <TextBlock Text="{Binding Description}" Style="{StaticResource Help}" Margin="0,3,0,0"
+                        <TextBlock Text="{Binding Description}" Margin="0,3,0,0"
                                    Visibility="{Binding Description, Converter={StaticResource NullToVisibilityConverter}}" />
                     </StackPanel>
                     <Button Grid.Column="1" Margin="12,0,0,0" Width="32" Height="32" Padding="0" VerticalAlignment="Center"
-                            Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
                             Command="{Binding DataContext.OpenDocsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" ToolTip="Open documentation" AutomationProperties.Name="Open documentation"
                             Visibility="{Binding Docs, Converter={StaticResource NullToVisibilityConverter}}">
                         <controls:SvgIcon Glyph="help" Width="20" Height="20" />
                     </Button>
                     <Button Grid.Column="2" Margin="12,0,0,0" Width="32" Height="32" Padding="0" VerticalAlignment="Center"
-                            Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
                             Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" ToolTip="Open folder" AutomationProperties.Name="Open folder"
                             Visibility="{Binding Location, Converter={StaticResource NullToVisibilityConverter}}">
                         <controls:SvgIcon Glyph="folder" Width="20" Height="20" />
                     </Button>
-                    <Button Grid.Column="3" Margin="16,0,0,0" Height="30" Padding="12,0" FontSize="12" VerticalAlignment="Center"
+                    <Button Grid.Column="3" Margin="16,0,0,0" Height="30" Padding="12,0" VerticalAlignment="Center"
                             Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Install {0}}"
                             Visibility="{Binding CanInstall, Converter={StaticResource BoolToVis}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource PolButton}">
-                                <Setter Property="Content" Value="INSTALL" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Installing}" Value="True">
-                                        <Setter Property="Content" Value="INSTALLING..." />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
                     </Button>
                     <ToggleButton Grid.Column="4" Margin="16,0,0,0" IsChecked="{Binding On}" IsEnabled="{Binding SwitchEnabled}"
                                   AutomationProperties.Name="{Binding Name}">
-                        <ToggleButton.Style>
-                            <Style TargetType="ToggleButton" BasedOn="{StaticResource Switch}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasSwitch}" Value="False">
-                                        <Setter Property="Visibility" Value="Hidden" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ToggleButton.Style>
                     </ToggleButton>
                 </Grid>
             </Border>
@@ -296,14 +124,6 @@
     <Grid RowDefinitions="*,Auto">
         <ItemsControl x:Name="List" ItemsSource="{Binding Items}" Focusable="False"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
-            <ItemsControl.Template>
-                <ControlTemplate TargetType="ItemsControl">
-                    <ScrollViewer Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                                  Template="{StaticResource UnderSubTabs}">
-                        <ItemsPresenter />
-                    </ScrollViewer>
-                </ControlTemplate>
-            </ItemsControl.Template>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <VirtualizingStackPanel />
@@ -311,9 +131,9 @@
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
-        <Border Grid.Row="1" Style="{StaticResource FooterBar}"
+        <Border Grid.Row="1"
                 Visibility="{Binding Status.Text, Converter={StaticResource NullToVisibilityConverter}}">
-            <TextBlock Text="{Binding Status.Text}" behaviours:State.IsError="{Binding Status.IsError}" Style="{StaticResource StatusText}" TextWrapping="Wrap" FontSize="12" />
+            <TextBlock Text="{Binding Status.Text}" behaviours:State.IsError="{Binding Status.IsError}" TextWrapping="Wrap" />
         </Border>
     </Grid>
 </UserControl>

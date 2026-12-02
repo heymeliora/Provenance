@@ -5,17 +5,15 @@
     <Grid Margin="28,22" VerticalAlignment="Center">
         <StackPanel>
             <controls:SvgIcon Glyph="download" Flat="True" Width="46" Height="46"
-                              HorizontalAlignment="Center" Foreground="{DynamicResource Primary}" />
-            <TextBlock Text="FINAL FANTASY XI isn't installed" FontSize="17" FontWeight="SemiBold"
+                              HorizontalAlignment="Center" />
+            <TextBlock Text="FINAL FANTASY XI isn't installed"
                        TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,4" />
-            <TextBlock TextAlignment="Center" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Text.2}"
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap"
                        Text="Provenance can download and install the game for you, or use an install you already have." />
-            <Button Margin="0,22,0,0" Height="48" FontSize="15" Command="{Binding DownloadInstallCommand}"
-                    Style="{StaticResource PolButton}" Content="DOWNLOAD AND INSTALL" />
-            <Button Margin="0,10,0,0" Height="42" FontSize="14" Command="{Binding LocateInstallCommand}"
-                    Style="{StaticResource PolButton}" Content="LOCATE EXISTING INSTALL" />
-            <Button Margin="0,14,0,0" Style="{StaticResource RepairButton}" />
-            <TextBlock Style="{StaticResource RepairReason}" />
+            <Button Margin="0,22,0,0" Height="48" Command="{Binding DownloadInstallCommand}" Content="DOWNLOAD AND INSTALL" />
+            <Button Margin="0,10,0,0" Height="42" Command="{Binding LocateInstallCommand}" Content="LOCATE EXISTING INSTALL" />
+            <Button Margin="0,14,0,0" />
+            <TextBlock />
         </StackPanel>
     </Grid>
 </UserControl>

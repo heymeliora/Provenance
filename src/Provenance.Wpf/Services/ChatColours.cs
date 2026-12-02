@@ -1,5 +1,4 @@
 #pragma warning disable RS0030
-using System.Windows;
 using System.Windows.Media;
 
 namespace Provenance.Wpf.Services;
@@ -8,9 +7,7 @@ internal static class ChatColours
 {
     internal static SolidColorBrush LineBrush(uint argb) => LineBrush(argb, Grounds());
 
-    internal static Color[] Grounds() =>
-        [.. new[] { "Bg.Base", "Surface.1", "Surface.2" }
-            .Select(k => Application.Current?.TryFindResource(k) as SolidColorBrush).OfType<SolidColorBrush>().Select(b => b.Color)];
+    internal static Color[] Grounds() => [SystemColors.WindowColor, SystemColors.ControlColor, SystemColors.ControlLightColor];
 
     internal static SolidColorBrush LineBrush(uint argb, IReadOnlyList<Color> grounds)
     {

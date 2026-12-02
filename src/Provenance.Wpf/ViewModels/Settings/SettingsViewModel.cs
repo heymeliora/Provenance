@@ -79,8 +79,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _keepSignedInInTray = settings.Current.KeepSignedInInTray;
         _minimizeToTray = settings.Current.MinimizeToTray;
         _showTimestamps = settings.Current.ShowTimestamps;
-        _themeIndex = Array.IndexOf(AppTheme.Names, AppTheme.Normalise(settings.Current.Theme));
-        ThemeTiles = [.. AppTheme.Names.Select((name, i) => new ThemeTile(name, ThemeChoices[i], i, PickTheme) { Picked = i == _themeIndex })];
         Notifications = new NotificationSettings(settings);
         _largeAddressAwareOn = settings.Current.LargeAddressAware;
         _chatLanguageFilter = PolOptions.ChatFilter(settings.Current);
@@ -119,7 +117,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public AddonsPluginsViewModel Addons { get; }
     public BackupSettings Backups { get; }
     public NotificationSettings Notifications { get; }
-    public IReadOnlyList<ThemeTile> ThemeTiles { get; }
     public OpenFolder OpenViewerFolder { get; }
     public OpenFolder OpenFfxiFolder { get; }
     public OpenLogs Logs { get; } = new();
@@ -136,7 +133,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public IReadOnlyList<string> FeedRegionChoices { get; } =
         new[] { "Automatic (matches your install)", "North America", "Europe", "Japan" };
 
-    public IReadOnlyList<string> ThemeChoices { get; } = ["Dark", "Light"];
 
     public IReadOnlyList<string> AutoDisconnectChoices { get; } =
         PolOptions.AutoDisconnectChoices.Select(m => m < 0 ? "Off" : $"{m} minutes").ToList();
@@ -174,18 +170,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             s.ChatLanguageFilter ??= PolOptions.ChatFilter(s);
         });
     }
-
-    [ObservableProperty] private int _themeIndex;
-
-    partial void OnThemeIndexChanged(int value)
-    {
-        if (value < 0 || value >= AppTheme.Names.Length) return;
-        _settings.SaveChange(s => s.Theme = AppTheme.Names[value]);
-        AppTheme.Apply(AppTheme.Names[value]);
-        foreach (var tile in ThemeTiles) tile.Picked = tile.Index == value;
-    }
-
-    private void PickTheme(int index) => ThemeIndex = index;
 
     partial void OnFeedRegionIndexChanged(int value)
     {

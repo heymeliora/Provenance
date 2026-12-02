@@ -4,111 +4,87 @@
         xmlns:controls="clr-namespace:Provenance.Wpf.Controls"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="Account" Width="440" SizeToContent="Height" WindowStartupLocation="CenterOwner" Icon="/Assets/provenance.ico"
-        CloseOnEscape="False"
-        Style="{StaticResource DialogCard}" CardMargin="12">
+        CloseOnEscape="False">
 
     <Grid Margin="26,22" RowDefinitions="*,Auto">
         <controls:BodyScroller IsEnabled="{Binding Editing}">
             <StackPanel>
-                <TextBlock x:Name="HeaderText" Text="{Binding Header}" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock x:Name="AgainText" Visibility="{Binding AgainVisible, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="13"
+                <TextBlock x:Name="HeaderText" Text="{Binding Header}" />
+                <TextBlock x:Name="AgainText" Visibility="{Binding AgainVisible, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0" TextWrapping="Wrap"
                            Text="Provenance needs this account's login details again." />
-                <TextBlock x:Name="KeptText" Margin="0,6,0,16" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Text.2}"
+                <TextBlock x:Name="KeptText" Margin="0,6,0,16" TextWrapping="Wrap"
                            Visibility="{Binding DetailsSaved, Converter={StaticResource InvertBoolToVis}}"
                            Text="Your IDs and passwords are kept in Windows Credential Manager, and Provenance never shows them again. Once you've logged in, the main screen shows your PlayOnline handle and picture instead." />
                 <Grid x:Name="SavedLine" Margin="0,12,0,16" ColumnDefinitions="Auto,*"
                       Visibility="{Binding DetailsSaved, Converter={StaticResource BoolToVis}}">
-                    <controls:SvgIcon Glyph="ok" Flat="True" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Top"
-                                      Foreground="{DynamicResource State.Online}" />
+                    <controls:SvgIcon Glyph="ok" Flat="True" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Top" />
                     <StackPanel Grid.Column="1">
-                        <TextBlock x:Name="SavedText" FontSize="13" TextWrapping="Wrap" Text="This account's login details are saved." />
-                        <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Text.2}"
+                        <TextBlock x:Name="SavedText" TextWrapping="Wrap" Text="This account's login details are saved." />
+                        <TextBlock Margin="0,2,0,0" TextWrapping="Wrap"
                                    Text="Only fill in what you want to change." />
                     </StackPanel>
                 </Grid>
 
                 <TextBox AutomationProperties.Name="PlayOnline ID" x:Name="PolIdBox" Margin="0,0,0,10" MaxLength="8" CharacterCasing="Upper"
-                         Text="{Binding PolId, UpdateSourceTrigger=PropertyChanged}"
-                         materialDesign:HintAssist.Hint="{Binding PolIdHint}"
-                         materialDesign:TextFieldAssist.CharacterCounterVisibility="Collapsed"
-                         Style="{DynamicResource DialogTextBox}" />
-                <PasswordBox AutomationProperties.Name="PlayOnline password" x:Name="PolPasswordBox" Margin="0,0,0,10"
-                             materialDesign:HintAssist.Hint="{Binding PolPasswordHint}"
-                             Style="{DynamicResource DialogRevealPasswordBox}" />
+                         Text="{Binding PolId, UpdateSourceTrigger=PropertyChanged}" />
+                <PasswordBox AutomationProperties.Name="PlayOnline password" x:Name="PolPasswordBox" Margin="0,0,0,10" />
                 <TextBox AutomationProperties.Name="Square Enix ID" x:Name="SquareEnixIdBox" Margin="0,0,0,10"
-                         Text="{Binding SquareEnixId, UpdateSourceTrigger=PropertyChanged}"
-                         materialDesign:HintAssist.Hint="{Binding SquareEnixIdHint}"
-                         Style="{DynamicResource DialogTextBox}" />
-                <PasswordBox AutomationProperties.Name="Square Enix password" x:Name="SquareEnixPasswordBox" Margin="0,0,0,8"
-                             materialDesign:HintAssist.Hint="{Binding SquareEnixPasswordHint}"
-                             Style="{DynamicResource DialogRevealPasswordBox}" />
+                         Text="{Binding SquareEnixId, UpdateSourceTrigger=PropertyChanged}" />
+                <PasswordBox AutomationProperties.Name="Square Enix password" x:Name="SquareEnixPasswordBox" Margin="0,0,0,8" />
 
-                <CheckBox x:Name="OtpBox" Content="This account uses a one-time password" IsChecked="{Binding UseOtp}"
-                          Foreground="{DynamicResource Text.2}" Margin="0,4,0,0" />
+                <CheckBox x:Name="OtpBox" Content="This account uses a one-time password" IsChecked="{Binding UseOtp}" Margin="0,4,0,0" />
                 <StackPanel x:Name="OtpSourcePanel" Margin="26,10,0,0"
                             IsEnabled="{Binding UseOtp}">
-                    <TextBlock Text="Get the code from" FontSize="12" Foreground="{DynamicResource Text.3}" Margin="0,0,0,4" />
-                    <ComboBox AutomationProperties.Name="Get the code from" x:Name="OtpSourceBox" Width="240" HorizontalAlignment="Left"
-                              Style="{StaticResource OutlinedCombo}" Padding="10,6"
+                    <TextBlock Text="Get the code from" Margin="0,0,0,4" />
+                    <ComboBox AutomationProperties.Name="Get the code from" x:Name="OtpSourceBox" Width="240" HorizontalAlignment="Left" Padding="10,6"
                               SelectedValuePath="Tag" SelectedValue="{Binding OtpSource}">
                         <ComboBoxItem Content="Type it in each time" Tag="" />
                         <ComboBoxItem Content="Bitwarden" Tag="bitwarden" />
                         <ComboBoxItem Content="1Password" Tag="1password" />
                         <ComboBoxItem Content="KeePassXC" Tag="keepassxc" />
                     </ComboBox>
-                    <TextBox AutomationProperties.Name="{Binding OtpItemHint}" x:Name="OtpItemBox" Margin="0,10,0,0" Style="{DynamicResource DialogTextBox}"
+                    <TextBox AutomationProperties.Name="{Binding OtpItemHint}" x:Name="OtpItemBox" Margin="0,10,0,0"
                              Padding="10,8" MaxLength="200" Visibility="{Binding ItemVisible, Converter={StaticResource BoolToVis}}"
-                             Text="{Binding OtpItem, UpdateSourceTrigger=PropertyChanged}"
-                             materialDesign:TextFieldAssist.CharacterCounterVisibility="Collapsed"
-                             materialDesign:HintAssist.Hint="{Binding OtpItemHint}" materialDesign:HintAssist.IsFloating="True" />
+                             Text="{Binding OtpItem, UpdateSourceTrigger=PropertyChanged}" />
                     <StackPanel x:Name="OpAccountPanel" Margin="0,10,0,0" Visibility="{Binding AccountPickVisible, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="1Password account" FontSize="12" Foreground="{DynamicResource Text.3}" Margin="0,0,0,4" />
-                        <ComboBox AutomationProperties.Name="1Password account" x:Name="OpAccountBox" Style="{StaticResource OutlinedCombo}" Padding="10,6"
+                        <TextBlock Text="1Password account" Margin="0,0,0,4" />
+                        <ComboBox AutomationProperties.Name="1Password account" x:Name="OpAccountBox" Padding="10,6"
                                   ItemsSource="{Binding Accounts}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedAccount}" />
-                        <TextBlock Text="The account that holds this item" Margin="0,4,0,0" FontSize="11"
-                                   Foreground="{DynamicResource Text.3}" />
+                        <TextBlock Text="The account that holds this item" Margin="0,4,0,0" />
                     </StackPanel>
-                    <TextBlock x:Name="OtpSourceHelp" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap"
-                               Foreground="{DynamicResource Text.3}" Text="{Binding OtpSourceHelp}"
+                    <TextBlock x:Name="OtpSourceHelp" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding OtpSourceHelp}"
                                Visibility="{Binding ItemVisible, Converter={StaticResource BoolToVis}}" />
 
                     <StackPanel x:Name="ToolPanel" Margin="0,10,0,0" Visibility="{Binding ToolPanelVisible, Converter={StaticResource BoolToVis}}">
                         <Grid ColumnDefinitions="Auto,*">
                             <ProgressBar x:Name="ToolSpinner" Width="14" Height="14" VerticalAlignment="Top"
-                                         Margin="0,1,8,0" Style="{StaticResource Spinner}"
+                                         Margin="0,1,8,0"
                                          Visibility="{Binding ToolSpinnerVisible, Converter={StaticResource BoolToVis}}"
                                          IsIndeterminate="{Binding ToolSpinnerIndeterminate}" Value="{Binding ToolProgress, Mode=OneWay}" />
-                            <TextBlock x:Name="ToolText" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource Text.2}" Text="{Binding ToolText}" />
+                            <TextBlock x:Name="ToolText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding ToolText}" />
                         </Grid>
                         <Button x:Name="ToolButton" Visibility="{Binding ToolButtonVisible, Converter={StaticResource BoolToVis}}"
-                                Content="{Binding ToolButtonLabel}" HorizontalAlignment="Left" Margin="0,4,0,0"
-                                Style="{StaticResource PolButton}" Click="OnToolButton" />
+                                Content="{Binding ToolButtonLabel}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnToolButton" />
                         <StackPanel x:Name="BitwardenLoginPanel" Margin="0,10,0,0"
                                     Visibility="{Binding LoginPanelVisible, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Bitwarden server" FontSize="12" Foreground="{DynamicResource Text.3}" Margin="0,0,0,4" />
-                            <ComboBox AutomationProperties.Name="Bitwarden server" x:Name="BwServerBox" Width="240" HorizontalAlignment="Left"
-                                      Style="{StaticResource OutlinedCombo}" Padding="10,6"
+                            <TextBlock Text="Bitwarden server" Margin="0,0,0,4" />
+                            <ComboBox AutomationProperties.Name="Bitwarden server" x:Name="BwServerBox" Width="240" HorizontalAlignment="Left" Padding="10,6"
                                       SelectedValuePath="Tag" SelectedValue="{Binding BwServer}"
                                       IsEnabled="{Binding LoginEnabled}">
                                 <ComboBoxItem Content="bitwarden.com" Tag="bitwarden.com" />
                                 <ComboBoxItem Content="bitwarden.eu" Tag="https://vault.bitwarden.eu" />
                                 <ComboBoxItem Content="Self-hosted" Tag="" />
                             </ComboBox>
-                            <TextBox AutomationProperties.Name="Server address" x:Name="BwServerUrlBox" Margin="0,10,0,0" Style="{DynamicResource DialogTextBox}"
+                            <TextBox AutomationProperties.Name="Server address" x:Name="BwServerUrlBox" Margin="0,10,0,0"
                                      Padding="10,8" MaxLength="300" Visibility="{Binding BwUrlVisible, Converter={StaticResource BoolToVis}}"
                                      Text="{Binding BwServerUrl, UpdateSourceTrigger=PropertyChanged}"
-                                     IsEnabled="{Binding LoginEnabled}"
-                                     materialDesign:TextFieldAssist.CharacterCounterVisibility="Collapsed"
-                                     materialDesign:HintAssist.Hint="Server address" materialDesign:HintAssist.IsFloating="True" />
-                            <Button x:Name="BwLoginButton" Content="LOG IN TO BITWARDEN" HorizontalAlignment="Left" Margin="0,10,0,0"
-                                    Style="{StaticResource PolButton}" Click="OnBitwardenLogin" IsEnabled="{Binding LoginEnabled}" />
+                                     IsEnabled="{Binding LoginEnabled}" />
+                            <Button x:Name="BwLoginButton" Content="LOG IN TO BITWARDEN" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnBitwardenLogin" IsEnabled="{Binding LoginEnabled}" />
                             <Grid Margin="0,6,0,0" ColumnDefinitions="Auto,*">
                                 <ProgressBar x:Name="BwLoginSpinner" Width="14" Height="14" VerticalAlignment="Top"
-                                             Margin="0,1,8,0" Style="{StaticResource Spinner}"
+                                             Margin="0,1,8,0"
                                              Visibility="{Binding LoginWaiting, Converter={StaticResource BoolToVis}}" />
-                                <TextBlock x:Name="BwLoginText" Grid.Column="1" FontSize="11" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Text.3}" Text="{Binding LoginText}" />
+                                <TextBlock x:Name="BwLoginText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding LoginText}" />
                             </Grid>
                         </StackPanel>
                     </StackPanel>
@@ -117,22 +93,18 @@
         </controls:BodyScroller>
 
         <StackPanel Grid.Row="1">
-            <TextBlock x:Name="ErrorText" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12"
-                       Foreground="{DynamicResource State.Down}" Text="{Binding ErrorText}"
+            <TextBlock x:Name="ErrorText" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding ErrorText}"
                        Visibility="{Binding ErrorVisible, Converter={StaticResource BoolToVis}}" />
 
             <Grid x:Name="CheckLine" Margin="0,12,0,0" ColumnDefinitions="Auto,*"
                   Visibility="{Binding Checking, Converter={StaticResource BoolToVis}}">
-                <ProgressBar Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,8,0" Style="{StaticResource Spinner}" IsIndeterminate="True" />
-                <TextBlock x:Name="CheckText" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
-                           Foreground="{DynamicResource Text.2}" Text="{Binding CheckText}" />
+                <ProgressBar Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,8,0" IsIndeterminate="True" />
+                <TextBlock x:Name="CheckText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding CheckText}" />
             </Grid>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-                <Button Content="CANCEL" Width="100" Margin="0,0,10,0" IsCancel="True"
-                        Style="{StaticResource RedButton}" Click="OnCancel" />
-                <Button Content="SAVE" Width="100" IsDefault="True" IsEnabled="{Binding Editing}"
-                        Style="{StaticResource PolButton}" Click="OnSave" />
+                <Button Content="CANCEL" Width="100" Margin="0,0,10,0" IsCancel="True" Click="OnCancel" />
+                <Button Content="SAVE" Width="100" IsDefault="True" IsEnabled="{Binding Editing}" Click="OnSave" />
             </StackPanel>
         </StackPanel>
     </Grid>

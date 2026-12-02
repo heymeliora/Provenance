@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $repo 'src'
-$wpf = Join-Path $src 'Provenance.Wpf\Provenance.Wpf.csproj'
+$winui = Join-Path $src 'Provenance.WinUI\Provenance.WinUI.csproj'
 $launcher = Join-Path $src 'Provenance.Launcher\Provenance.Launcher.csproj'
 $otpHelper = Join-Path $src 'Provenance.OtpHelper\Provenance.OtpHelper.csproj'
 $assetsRoot = Find-ProvenanceAssets
@@ -71,9 +71,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "build-native.ps1 failed (exit code $LASTEXITCODE)" }
 
     # Provenance last: the others bring the .NET runtime too (the launcher Velopack.dll as well), and Provenance's copies should be the ones that stay
-    foreach ($project in $launcher, $otpHelper, $wpf) {
+    foreach ($project in $launcher, $otpHelper, $winui) {
         $props = @("-p:Version=$Version")
-        if ($project -eq $wpf) { $props += "-p:NativeToolsDir=$native" }
+        if ($project -eq $winui) { $props += "-p:NativeToolsDir=$native" }
         & dotnet publish $project -c Release -r win-x86 --self-contained true @props -o $publish --nologo
         if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $(Split-Path -Leaf $project) (exit code $LASTEXITCODE)" }
     }

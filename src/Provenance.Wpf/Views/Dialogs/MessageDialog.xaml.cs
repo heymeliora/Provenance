@@ -37,8 +37,6 @@ public partial class MessageDialog : AppWindow
             dlg.CancelButton.IsDefault = true;
             dlg.Loaded += (_, _) => dlg.CancelButton.Focus();
         }
-        if (style == ConfirmStyle.Destructive) dlg.OkButton.SetResourceReference(StyleProperty, "RedButton");
-        if (style == ConfirmStyle.Destructive || cancelLabel != null) dlg.CancelButton.SetResourceReference(StyleProperty, "PolButton");
         if (choiceA != null && choiceB != null)
         {
             dlg.ChoiceA.Content = choiceA;

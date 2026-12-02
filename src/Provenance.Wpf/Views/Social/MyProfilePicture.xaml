@@ -4,5 +4,5 @@
              xmlns:controls="clr-namespace:Provenance.Wpf.Controls"
              ToolTip="Change your profile picture">
     <controls:ProfilePictureCircle Diameter="{Binding Diameter, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                   Source="{Binding Avatar}" Cursor="Hand" MouseLeftButtonUp="OnClick" />
+                                   Source="{Binding Avatar}" MouseLeftButtonUp="OnClick" />
 </UserControl>

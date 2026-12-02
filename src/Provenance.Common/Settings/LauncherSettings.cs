@@ -29,8 +29,6 @@ public sealed class LauncherSettings
 
     public bool AddonSectionsFolded { get; set; }
 
-    public string Theme { get; set; } = "dark";
-
     public bool MinimizeToTray { get; set; }
 
     public bool TrayTipShown { get; set; }

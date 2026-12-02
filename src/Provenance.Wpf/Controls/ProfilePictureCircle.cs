@@ -52,7 +52,6 @@ public sealed class ProfilePictureCircle : ContentControl
         Width = Height = d;
         var clip = new EllipseGeometry(new Point(d / 2, d / 2), d / 2, d / 2);
         var grid = new Grid { Width = d, Height = d, Clip = clip };
-        grid.SetResourceReference(Panel.BackgroundProperty, "Surface.2");
         var img = new Image
         {
             Source = Source,

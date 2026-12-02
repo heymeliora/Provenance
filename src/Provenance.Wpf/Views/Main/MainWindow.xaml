@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:controls="clr-namespace:Provenance.Wpf.Controls"
         xmlns:behaviours="clr-namespace:Provenance.Wpf.Controls.Behaviours"
@@ -12,44 +11,25 @@
         xmlns:feeds="clr-namespace:Provenance.Common.Feeds;assembly=Provenance.Common"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="PROVENANCE" Icon="/Assets/provenance.ico" Width="1000" Height="640" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
-        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType"
-        Style="{StaticResource AppWindow.Fixed}"
         CloseOnEscape="False">
-
-    <Window.Resources>
-        <BitmapImage x:Key="TitleIcon" UriSource="/Assets/provenance-256.png" DecodePixelWidth="64" />
-    </Window.Resources>
 
     <Grid RowDefinitions="40,*,Auto">
         <Border Grid.Row="1" VerticalAlignment="Top" Height="160" IsHitTestVisible="False">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="{DynamicResource Bg.Glow}" Offset="0" />
-                    <GradientStop Color="{DynamicResource Bg.Glow}" Offset="1" />
-                </LinearGradientBrush>
-            </Border.Background>
-            <Border.OpacityMask>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#33000000" Offset="0" />
-                    <GradientStop Color="Transparent" Offset="1" />
-                </LinearGradientBrush>
-            </Border.OpacityMask>
         </Border>
 
-        <controls:TitleBar KeyboardNavigation.TabIndex="0" Title="{Binding TitleBarText, FallbackValue=PROVENANCE}" Icon="{StaticResource TitleIcon}" UpperCase="False"
-                           CloseToolTip="{Binding CloseTooltip}" CloseName="{Binding CloseName}">
+        <controls:TitleBar KeyboardNavigation.TabIndex="0" Title="{Binding TitleBarText, FallbackValue=PROVENANCE}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource AccountLink}" Margin="0,0,4,0"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                <Button Margin="0,0,4,0"
+
                         Command="{Binding OpenLinkCommand}" CommandParameter="{x:Static feeds:PlayOnlineSite.SquareEnixAccountPage}"
                         ToolTip="Open the Square Enix Account management site in your browser" AutomationProperties.Name="Square Enix Account">
                     <StackPanel Orientation="Horizontal" Margin="9,0,0,0">
-                        <controls:SvgIcon IconFile="se-account.svg" Foreground="{StaticResource AccountLink.Edge}" Width="20" Height="15" Margin="0,0,7,0" />
+                        <controls:SvgIcon IconFile="se-account.svg" Width="20" Height="15" Margin="0,0,7,0" />
                         <TextBlock Text="Square Enix Account" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <controls:PopupToggle x:Name="WorldsChip" Style="{StaticResource StatusLink}" KeyboardNavigation.AcceptsReturn="True"
-                                      shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                <controls:PopupToggle x:Name="WorldsChip" KeyboardNavigation.AcceptsReturn="True"
+
                                       behaviours:State.Status="{Binding News.WorldsState}"
                                       Click="OnWorldsChip" IsChecked="{Binding IsOpen, ElementName=WorldsPopup, Mode=OneWay}"
                                       ToolTip="{Binding News.WorldsSummary}" AutomationProperties.HelpText="{Binding News.WorldsSummary}"
@@ -62,14 +42,12 @@
                     </Grid>
                 </controls:PopupToggle>
                 <Button Width="44" Height="40" Padding="0"
-                        Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
+
                         Command="{Binding OpenSettingsCommand}" ToolTip="Settings" AutomationProperties.Name="Settings">
                     <controls:SvgIcon Glyph="settings" Flat="True" Width="17" Height="17" />
                 </Button>
                 <Button Width="44" Height="40" Padding="0"
-                        Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
+
                         Click="OnMinimize" AutomationProperties.Name="Minimise">
                     <materialDesign:PackIcon Kind="WindowMinimize" Width="17" Height="17" />
                 </Button>
@@ -77,60 +55,43 @@
         </controls:TitleBar>
 
         <Popup x:Name="WorldsPopup" StaysOpen="False" PlacementTarget="{Binding ElementName=WorldsChip}"
-               Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" PopupAnimation="Fade">
-            <Border CornerRadius="{StaticResource Radius.Panel}" Background="{DynamicResource Surface.2}" Width="392"
-                    BorderBrush="{DynamicResource Border.Hair}" BorderThickness="1">
+               Placement="Bottom" VerticalOffset="4">
+            <Border Width="392">
                 <StackPanel>
                     <Grid Height="38">
-                        <Border CornerRadius="5,5,0,0" Background="{StaticResource StatusLink.Fill}" />
-                        <Border Width="5" HorizontalAlignment="Left" CornerRadius="5,0,0,0"
-                                Style="{StaticResource WorldsEdge}" behaviours:State.Status="{Binding News.WorldsState}" />
+                        <Border />
+                        <Border Width="5" HorizontalAlignment="Left" behaviours:State.Status="{Binding News.WorldsState}" />
                         <StackPanel Orientation="Horizontal" Margin="17,0,12,0">
                             <Image Source="{StaticResource ServerCrystal}" Width="15" Height="22" Margin="0,0,10,0" />
-                            <TextBlock Text="{Binding News.WorldsSummary}" Foreground="White" FontFamily="Arial" FontSize="14" FontWeight="Bold"
+                            <TextBlock Text="{Binding News.WorldsSummary}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto" Margin="14,9,14,8"
                           Visibility="{Binding News.WorldsTotalText, Converter={StaticResource NullToVisibilityConverter}}">
-                        <TextBlock Text="Total Online Now" FontSize="12" Foreground="{DynamicResource Text.2}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding News.WorldsTotalText}" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="Total Online Now" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding News.WorldsTotalText}" />
                     </Grid>
-                    <Border Height="1" Background="{DynamicResource Border.Hair}" />
+                    <Border Height="1" />
                     <ItemsControl ItemsSource="{Binding News.Worlds}" AlternationCount="4" Margin="6,8,6,2">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid ToolTip="{Binding Label}">
-                                    <Border x:Name="Stripe" Background="{DynamicResource Border.Hair}" Opacity="0.45" Visibility="Collapsed" />
-                                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,4">
-                                        <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11"
-                                                   Foreground="{DynamicResource Text.3}" Text="{Binding OnlineText}"
-                                                   Visibility="{Binding OnlineText, Converter={StaticResource NullToVisibilityConverter}}" />
-                                        <Border Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource WorldPill}" behaviours:State.Status="{Binding Status}"
-                                                Visibility="{Binding IsUp, Converter={StaticResource InvertBoolToVis}}">
-                                            <TextBlock Text="{Binding Label}" Foreground="White" FontFamily="Arial" FontSize="10.5" FontWeight="Bold"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                    </Grid>
+                                <Grid ToolTip="{Binding Label}" ColumnDefinitions="*,Auto,Auto" Margin="8,4">
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Text="{Binding OnlineText}"
+                                               Visibility="{Binding OnlineText, Converter={StaticResource NullToVisibilityConverter}}" />
+                                    <TextBlock Grid.Column="2" Margin="8,0,0,0" Text="{Binding Label}"
+                                               Visibility="{Binding IsUp, Converter={StaticResource InvertBoolToVis}}" />
                                 </Grid>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
-                                        <Setter TargetName="Stripe" Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="1">
-                                        <Setter TargetName="Stripe" Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Grid ColumnDefinitions="*,Auto" Margin="14,10,14,12">
-                        <TextBlock FontSize="11" Foreground="{DynamicResource Text.3}" Text="{Binding News.WorldsCheckedText}" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Style="{StaticResource SmallButton}"
+                        <TextBlock Text="{Binding News.WorldsCheckedText}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
                                 Command="{Binding News.OpenServerStatusCommand}" AutomationProperties.Name="Open Server Status">
                             <TextBlock Text="Open Server Status" VerticalAlignment="Center" />
                         </Button>
@@ -144,10 +105,8 @@
 
             <Grid Grid.Column="1" Margin="0,24,24,24">
                 <!-- the shadow's on its own empty Border, so the blur isn't redrawn every frame of the spinner -->
-                <Border CornerRadius="{StaticResource Radius.Panel}" Background="{DynamicResource Surface.2}" IsHitTestVisible="False"
-                        Effect="{DynamicResource Shadow.Panel}" />
-                <Border CornerRadius="{StaticResource Radius.Panel}" Background="{DynamicResource Surface.2}"
-                        BorderBrush="{DynamicResource Border.Hair}" BorderThickness="1">
+                <Border IsHitTestVisible="False" />
+                <Border>
                     <Grid>
                         <local:InstallCard Visibility="{Binding ShowInstallCard, Converter={StaticResource BoolToVis}}" />
                         <local:AccountCard Visibility="{Binding ShowLogInCard, Converter={StaticResource BoolToVis}}" />
@@ -160,81 +119,33 @@
         </Grid>
 
         <StackPanel Grid.Row="1" Panel.ZIndex="10" VerticalAlignment="Top" KeyboardNavigation.TabIndex="1">
-            <controls:GlassBanner Backdrop="{Binding ElementName=UnderBanner}"
-                    Visibility="{Binding UpdateNotice.Showing, Converter={StaticResource BoolToVis}}">
+            <Border Visibility="{Binding UpdateNotice.Showing, Converter={StaticResource BoolToVis}}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <materialDesign:PackIcon Kind="Update" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center"
-                                             Foreground="{DynamicResource Banner.Icon}" />
-                    <TextBlock Grid.Column="1" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Banner.Text}"
+                    <materialDesign:PackIcon Kind="Update" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
                                behaviours:Announce.Once="{Binding UpdateNotice.Showing}" Text="{Binding UpdateNotice.Text}" />
-                    <Button Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource PolButton}"
-                            FontSize="14" Command="{Binding UpdateNotice.RestartNowCommand}" Content="RESTART NOW"
+                    <Button Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Command="{Binding UpdateNotice.RestartNowCommand}" Content="RESTART NOW"
                             ToolTip="{Binding UpdateNotice.RestartTip}" ToolTipService.ShowOnDisabled="True"
                             AutomationProperties.Name="Restart Now" />
                 </Grid>
-            </controls:GlassBanner>
+            </Border>
         </StackPanel>
 
         <StackPanel Grid.Row="1" Panel.ZIndex="10" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="24,0,0,18">
         <Border HorizontalAlignment="Left"
-                MaxWidth="560" Padding="14,10" CornerRadius="{StaticResource Radius.Panel}"
-                Background="{DynamicResource Surface.2}" BorderBrush="{DynamicResource Primary}" BorderThickness="1"
+                MaxWidth="560" Padding="14,10"
                 Visibility="{Binding Notice.Current, Converter={StaticResource NullToVisibilityConverter}}"
-                MouseLeftButtonUp="OnOpenNotice" MouseEnter="OnNoticeHover" MouseLeave="OnNoticeLeave"
-                Effect="{DynamicResource Shadow.Notice}">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Setter Property="Cursor" Value="Hand" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Notice.Current.Opens}" Value="False">
-                            <Setter Property="Cursor" Value="Arrow" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
+                MouseLeftButtonUp="OnOpenNotice" MouseEnter="OnNoticeHover" MouseLeave="OnNoticeLeave">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <controls:SvgIcon Glyph="mail" Flat="True" Width="20" Height="20" Margin="0,0,10,0"
-                                  VerticalAlignment="Center" Foreground="{DynamicResource Primary}">
-                    <controls:SvgIcon.Style>
-                        <Style TargetType="controls:SvgIcon">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Notice.Current.Icon}" Value="mail">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </controls:SvgIcon.Style>
+                                  VerticalAlignment="Center">
                 </controls:SvgIcon>
-                <materialDesign:PackIcon Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource Primary}">
-                    <materialDesign:PackIcon.Style>
-                        <Style TargetType="materialDesign:PackIcon">
-                            <Setter Property="Kind" Value="{Binding Notice.Current.Icon}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Notice.Current.Icon}" Value="mail">
-                                    <Setter Property="Kind" Value="BellOutline" />
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </materialDesign:PackIcon.Style>
+                <materialDesign:PackIcon Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center">
                 </materialDesign:PackIcon>
-                <Button Grid.Column="1" Style="{x:Null}" Click="OnOpenNotice" VerticalAlignment="Center"
-                        Cursor="{Binding Cursor, RelativeSource={RelativeSource AncestorType=Border}}"
+                <Button Grid.Column="1" Click="OnOpenNotice" VerticalAlignment="Center"
                         KeyboardNavigation.AcceptsReturn="True">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <TextBlock x:Name="Label" Text="{Binding Notice.Current.Text}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Text.1}" />
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="behaviours:FocusCue.Shown" Value="True">
-                                    <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
                 </Button>
                 <Button Grid.Column="2" Width="26" Height="26" Padding="0" Margin="10,0,0,0"
-                        Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.3}"
                         Command="{Binding Notice.DismissCommand}" AutomationProperties.Name="Dismiss">
                     <controls:SvgIcon Glyph="dismiss" Width="14" Height="14" />
                 </Button>

@@ -12,7 +12,6 @@ using Provenance.Common.Patcher;
 using Provenance.Common.Security;
 using Provenance.Common.Settings;
 using Provenance.Common.Social;
-using Provenance.Wpf.Controls.Behaviours;
 using Provenance.Wpf.Win32;
 using Serilog;
 using Velopack;
@@ -25,12 +24,6 @@ namespace Provenance.Wpf;
 
 public partial class App : Application
 {
-    static App()
-    {
-        FocusLook.Install();
-        DropdownLists.Install();
-    }
-
     private PolSession? _pol;
     private MainViewModel? _main;
     private bool _showingError;
@@ -53,7 +46,6 @@ public partial class App : Application
         bool shiftAtStart = ShiftAtStart(args, ShiftDown);
         CatchUnhandled();
         Log.Information("Provenance starting");
-        AppTheme.Apply(AppTheme.FromSettingsFile(SettingsService.DefaultPath));
 
         if (ReusesTrayCopy(args) && TrayCopy.ReuseRunning())
         {

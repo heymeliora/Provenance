@@ -10,48 +10,40 @@
         xmlns:vm="clr-namespace:Provenance.Wpf.ViewModels.Chat"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:GroupChatViewModel}"
         Title="Group Chat" Icon="/Assets/provenance.ico"
-        Width="760" Height="560" MinWidth="560" MinHeight="380" WindowStartupLocation="CenterScreen"
-        Style="{StaticResource AppWindow}">
+        Width="760" Height="560" MinWidth="560" MinHeight="380" WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
         <DataTemplate x:Key="GroupLine" DataType="{x:Type vm:GroupChatLineItem}">
             <Grid Margin="0,1" ColumnDefinitions="Auto,*">
-                <TextBlock x:Name="Time" Margin="0,1,10,0" FontSize="11" Foreground="{DynamicResource Text.3}" Text="{Binding TimeText}"
+                <TextBlock x:Name="Time" Margin="0,1,10,0" Text="{Binding TimeText}"
                            Visibility="{Binding DataContext.ShowTimes, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVis}}" />
-                <TextBox x:Name="Body" Grid.Column="1" Style="{StaticResource SelectableText}" Text="{Binding Display, Mode=OneWay}" FontSize="13" IsTabStop="False" ContextMenuOpening="OnLineMenu">
+                <TextBox x:Name="Body" Grid.Column="1" Text="{Binding Display, Mode=OneWay}" IsTabStop="False" ContextMenuOpening="OnLineMenu">
                     <TextBox.ContextMenu>
                         <ContextMenu />
                     </TextBox.ContextMenu>
                 </TextBox>
             </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Me}" Value="True">
-                    <Setter TargetName="Body" Property="Foreground" Value="{DynamicResource Primary}" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>
 
     <Grid RowDefinitions="40,Auto,*,Auto">
-        <controls:TitleBar ShowMaximise="True"
-                           CloseToolTip="Hides the group chat window. You will continue to receive group chat notifications." />
+        <controls:TitleBar />
 
-        <Border Grid.Row="1" Style="{StaticResource PaneHeader}">
+        <Border Grid.Row="1">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontSize="15" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding GroupName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding Count, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource Text.3}" />
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding GroupName, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Count, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock FontSize="12" Foreground="{DynamicResource Text.3}" Text="{Binding MyHandle}" />
+                    <TextBlock Text="{Binding MyHandle}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="MoreButton" Width="32" Height="32" Padding="0" Style="{StaticResource IconButton}"
-                            Foreground="{DynamicResource Text.3}" AutomationProperties.Name="More" Click="OnMore">
+                    <Button x:Name="MoreButton" Width="32" Height="32" Padding="0" AutomationProperties.Name="More" Click="OnMore">
                         <controls:SvgIcon Glyph="more" Width="20" Height="20" />
                     </Button>
-                    <Button Style="{StaticResource PolButton}" FontSize="12" Content="CLOSE" Click="OnHide"
+                    <Button Content="CLOSE" Click="OnHide"
                             ToolTip="Hides the group chat window. You will continue to receive group chat notifications." />
-                    <Button Style="{StaticResource RedButton}" FontSize="12" Content="EXIT" Click="OnExit" ToolTip="Leaves this group chat session, you can rejoin at any time, but you will not receive any notifications for messages until you do." />
+                    <Button Content="EXIT" Click="OnExit" ToolTip="Leaves this group chat session, you can rejoin at any time, but you will not receive any notifications for messages until you do." />
                 </StackPanel>
             </Grid>
         </Border>
@@ -67,17 +59,16 @@
                 <ItemsControl x:Name="LineList" ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource GroupLine}" />
             </ScrollViewer>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Joining, Converter={StaticResource BoolToVis}}">
-                <ProgressBar Width="28" Height="28" Style="{StaticResource Spinner}" />
+                <ProgressBar Width="28" Height="28" />
             </StackPanel>
-            <GridSplitter Grid.Column="1" Style="{StaticResource PaneSplitter}" HorizontalContentAlignment="Right" />
-            <ScrollViewer Grid.Column="2" Background="{DynamicResource Surface.1}" VerticalScrollBarVisibility="Auto">
+            <GridSplitter Grid.Column="1" HorizontalContentAlignment="Right" />
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding Members}" Margin="0,8">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:GroupChatMemberItem}">
                             <Grid Margin="14,3" ColumnDefinitions="*,Auto">
-                                <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource Text.3}" />
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Note}" Margin="6,0,0,0" VerticalAlignment="Center" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -85,16 +76,14 @@
             </ScrollViewer>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource FooterBar}">
+        <Border Grid.Row="3">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
-                <TextBox AutomationProperties.Name="Message" x:Name="ComposeBox" MinHeight="40" FontSize="13" Text="{Binding Compose, UpdateSourceTrigger=PropertyChanged}"
-                         TextWrapping="Wrap" MaxLength="{x:Static social:GroupChatFiles.MaxText}" Style="{StaticResource OutlinedField}" Padding="10,8"
-                         materialDesign:HintAssist.Hint="Say something to the group (Enter sends)" materialDesign:HintAssist.IsFloating="False"
-                         materialDesign:TextFieldAssist.CharacterCounterVisibility="Collapsed" IsEnabled="{Binding InChat}"
+                <TextBox AutomationProperties.Name="Message" x:Name="ComposeBox" MinHeight="40" Text="{Binding Compose, UpdateSourceTrigger=PropertyChanged}"
+                         TextWrapping="Wrap" MaxLength="{x:Static social:GroupChatFiles.MaxText}" Padding="10,8" IsEnabled="{Binding InChat}"
                          behaviours:ComposeBox.Send="{Binding SendCommand}" behaviours:ComposeBox.Rules="{Binding ComposeRules}" />
-                <Button Grid.Column="1" Margin="{StaticResource Footer.Gap}" Height="40" VerticalAlignment="Bottom" Style="{StaticResource PolButton}"
+                <Button Grid.Column="1" Margin="8,0,0,0" Height="40" VerticalAlignment="Bottom"
                         Command="{Binding SendCommand}" Content="SEND" />
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource State.Warn}"
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" TextWrapping="Wrap"
                            Text="{Binding ComposeNote}" Visibility="{Binding ComposeNote, Converter={StaticResource NullToVisibilityConverter}}" />
             </Grid>
         </Border>

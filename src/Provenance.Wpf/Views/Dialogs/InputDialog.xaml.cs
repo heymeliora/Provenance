@@ -48,7 +48,6 @@ public partial class InputDialog : AppWindow
         dlg.InputBox.Visibility = Visibility.Collapsed;
         dlg.SecretBox.Visibility = Visibility.Visible;
         dlg.SecretBox.MaxLength = maxLength;
-        MaterialDesignThemes.Wpf.PasswordBoxAssist.SetIsPasswordRevealed(dlg.SecretBox, false);
         dlg._check = t => validate?.Invoke(t);
         dlg.SecretBox.PasswordChanged += (_, _) => dlg.ErrorText.Visibility = Visibility.Collapsed;
         dlg.Loaded += (_, _) => dlg.SecretBox.Focus();

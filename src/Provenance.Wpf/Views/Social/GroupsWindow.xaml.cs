@@ -56,7 +56,7 @@ public partial class GroupsWindow : AppWindow
             return;
         }
         string? name = null;
-        SvgIcon.OpenWhile(sender, () => name = vm.Groups.AskName());
+        name = vm.Groups.AskName();
         if (!string.IsNullOrWhiteSpace(name)) vm.Groups.Create(name);
     }
 

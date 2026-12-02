@@ -2,8 +2,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Provenance.Wpf.Controls.Behaviours;
 
@@ -18,8 +16,6 @@ public partial class PopCard : UserControl
     public static readonly DependencyProperty IsErrorProperty = DependencyProperty.Register(
         nameof(IsError), typeof(bool), typeof(PopCard), new PropertyMetadata(false));
 
-    private const double Rise = 10;
-    private static readonly TimeSpan Time = TimeSpan.FromMilliseconds(200);
     private bool _telling;
 
     public PopCard() => InitializeComponent();
@@ -50,29 +46,7 @@ public partial class PopCard : UserControl
 
     private void Pop(bool shown)
     {
-        if (!SystemParameters.ClientAreaAnimation)
-        {
-            Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (shown) Tell();
-            return;
-        }
-        var move = (TranslateTransform)Card.RenderTransform;
-        bool fresh = Visibility != Visibility.Visible;
-        var ease = new CubicEase { EasingMode = shown ? EasingMode.EaseOut : EasingMode.EaseIn };
-        var fade = new DoubleAnimation(shown ? 1 : 0, Time) { EasingFunction = ease };
-        var rise = new DoubleAnimation(shown ? 0 : Rise, Time) { EasingFunction = ease };
-        if (shown)
-        {
-            if (fresh) { fade.From = 0; rise.From = Rise; }
-            Visibility = Visibility.Visible;
-            Tell();
-        }
-        else
-        {
-            if (fresh) return;
-            fade.Completed += (_, _) => { if (!Shown) Visibility = Visibility.Collapsed; };
-        }
-        Card.BeginAnimation(OpacityProperty, fade);
-        move.BeginAnimation(TranslateTransform.YProperty, rise);
+        Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (shown) Tell();
     }
 }

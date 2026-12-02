@@ -4,62 +4,36 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:controls="clr-namespace:Provenance.Wpf.Controls"
         Title="Choose your profile picture" Icon="/Assets/provenance.ico"
-        Width="760" Height="560" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Style="{StaticResource AppWindow.Fixed}">
+        Width="760" Height="560" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
 
-    <Grid Background="{DynamicResource Bg.Base}" RowDefinitions="40,*,Auto">
+    <Grid RowDefinitions="40,*,Auto">
         <controls:TitleBar />
 
         <Grid Grid.Row="1" ColumnDefinitions="220,*">
-            <ListBox x:Name="Categories" Background="{DynamicResource Surface.1}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource Border.Pane}"
+            <ListBox x:Name="Categories"
                      ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}"
-                     DisplayMemberPath="Name" Padding="0,8"
-                     ItemContainerStyle="{StaticResource NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
-            <ListBox x:Name="Pics" Grid.Column="1" Padding="12" Background="Transparent" BorderThickness="0"
+                     DisplayMemberPath="Name" Padding="0,8" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+            <ListBox x:Name="Pics" Grid.Column="1" Padding="12"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ItemsSource="{Binding Tiles}" SelectedItem="{Binding SelectedTile}"
                      MouseDoubleClick="OnProfilePictureDoubleClick" KeyboardNavigation.DirectionalNavigation="Cycle">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel HorizontalAlignment="Center" /></ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
-                <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="AutomationProperties.Name" Value="{Binding Tip}" />
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <ContentPresenter />
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Border x:Name="Cell" Margin="6" Padding="6" CornerRadius="{StaticResource Radius.Panel}" Cursor="Hand" Background="Transparent"
-                                BorderThickness="2" BorderBrush="Transparent" ToolTip="{Binding Tip}">
-                            <controls:ProfilePictureCircle Diameter="64" Source="{Binding Image}" />
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource Primary}" />
-                                <Setter TargetName="Cell" Property="Background" Value="{DynamicResource Surface.2}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource Primary.Muted}" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
+                        <controls:ProfilePictureCircle Diameter="64" Source="{Binding Image}" ToolTip="{Binding Tip}" />
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
         </Grid>
 
-        <Border Grid.Row="2" Style="{StaticResource FooterBar}">
+        <Border Grid.Row="2">
             <Grid>
-                <TextBlock x:Name="Chosen" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Text.2}" Text="{Binding Chosen}" />
+                <TextBlock x:Name="Chosen" VerticalAlignment="Center" Text="{Binding Chosen}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource RedButton}" Content="CANCEL" Click="OnCancel" />
-                    <Button x:Name="UseButton" Style="{StaticResource PolButton}" Content="USE THIS PICTURE" Margin="{StaticResource Footer.Gap}"
+                    <Button Content="CANCEL" Click="OnCancel" />
+                    <Button x:Name="UseButton" Content="USE THIS PICTURE" Margin="8,0,0,0"
                             IsEnabled="{Binding CanUse}" Click="OnUse" IsDefault="True" />
                 </StackPanel>
             </Grid>

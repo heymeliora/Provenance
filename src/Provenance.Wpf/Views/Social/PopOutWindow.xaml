@@ -4,11 +4,10 @@
         xmlns:controls="clr-namespace:Provenance.Wpf.Controls"
         xmlns:local="clr-namespace:Provenance.Wpf.Views.Social"
         Title="MESSAGES" Icon="/Assets/provenance.ico"
-        Width="460" Height="600" MinWidth="360" MinHeight="400" WindowStartupLocation="CenterScreen"
-        Style="{StaticResource AppWindow}">
+        Width="460" Height="600" MinWidth="360" MinHeight="400" WindowStartupLocation="CenterScreen">
 
     <Grid RowDefinitions="40,*">
         <controls:TitleBar x:Name="Bar" />
-        <local:ConversationView x:Name="Pane" Grid.Row="1" Popped="True" Background="{DynamicResource Bg.Base}" />
+        <local:ConversationView x:Name="Pane" Grid.Row="1" Popped="True" />
     </Grid>
 </controls:AppWindow>

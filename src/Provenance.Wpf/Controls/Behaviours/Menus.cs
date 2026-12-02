@@ -138,9 +138,9 @@ public static class Menus
     {
         if (action.Detail is not { } detail) return action.Header;
         var header = new StackPanel();
-        header.Children.Add(new TextBlock { Text = action.Header, FontSize = 13 });
+        header.Children.Add(new TextBlock { Text = action.Header });
         if (detail.Length > 0)
-            header.Children.Add(new TextBlock { Text = detail, FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 });
+            header.Children.Add(new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 });
         return header;
     }
 }

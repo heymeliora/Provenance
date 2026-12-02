@@ -5,50 +5,43 @@
              xmlns:controls="clr-namespace:Provenance.Wpf.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="28,22">
-            <TextBlock Text="Windower/Ashita" Style="{StaticResource Section}" />
-            <TextBlock Style="{StaticResource IntroText}" Margin="0,0,0,14"
+            <TextBlock Text="Windower/Ashita" />
+            <TextBlock Margin="0,0,0,14"
                        Text="Start the game through Windower 4 or Ashita v4, so everything you've set up in them loads as usual. Provenance still logs you in." />
-            <TextBlock Text="Platform" Style="{StaticResource Label}" />
+            <TextBlock Text="Platform" />
             <ComboBox Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Platform"
                       ItemsSource="{Binding Hooks.ThirdPartyHookChoices}" SelectedValuePath="Code" SelectedValue="{Binding Hooks.Hook}" />
-            <TextBlock Text="{Binding Hooks.ThirdPartyHookStatus.Text}" behaviours:State.IsError="{Binding Hooks.ThirdPartyHookStatus.IsError}"
-                       Style="{StaticResource StatusText}" TextWrapping="Wrap" FontSize="12"
+            <TextBlock Text="{Binding Hooks.ThirdPartyHookStatus.Text}" behaviours:State.IsError="{Binding Hooks.ThirdPartyHookStatus.IsError}" TextWrapping="Wrap"
                        Margin="0,10,0,16" />
 
             <StackPanel Visibility="{Binding Hooks.IsAshita, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Ashita folder" Style="{StaticResource Label}" />
+                <TextBlock Text="Ashita folder" />
                 <Grid Margin="0,0,0,14" ColumnDefinitions="*,Auto,Auto">
-                    <TextBox Text="{Binding Hooks.AshitaPath, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldText}"
+                    <TextBox Text="{Binding Hooks.AshitaPath, UpdateSourceTrigger=LostFocus}"
                              AutomationProperties.Name="Ashita folder" />
-                    <Button Style="{StaticResource BrowseButton}"
+                    <Button
                             Command="{Binding Hooks.BrowseAshitaCommand}" />
                     <Button Grid.Column="2" Margin="6,0,0,0" Width="32" Height="32" Padding="0" VerticalAlignment="Center"
-                            Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
                             DataContext="{Binding Hooks.OpenAshitaFolder}" Command="{Binding OpenCommand}" ToolTip="Open folder" AutomationProperties.Name="Open folder">
                         <controls:SvgIcon Glyph="folder" Width="20" Height="20" />
                     </Button>
                 </Grid>
-                <TextBlock Text="{Binding Hooks.ProfileStatus.Text}" behaviours:State.IsError="{Binding Hooks.ProfileStatus.IsError}" Style="{StaticResource ProfileStatusText}" />
+                <TextBlock Text="{Binding Hooks.ProfileStatus.Text}" behaviours:State.IsError="{Binding Hooks.ProfileStatus.IsError}" />
                 <TextBlock Text="{Binding Ashita.AshitaCardNote}" Margin="0,0,0,14">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource WarnText}">
-                            <Setter Property="Visibility" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource NullToVisibilityConverter}}" />
-                        </Style>
-                    </TextBlock.Style>
                 </TextBlock>
 
-                <TextBlock Text="Boot configuration settings" Style="{StaticResource Section}" Margin="0,8,0,10" />
-                <Border Style="{StaticResource Card}" IsEnabled="{Binding Ashita.AshitaCardEnabled}">
+                <TextBlock Text="Boot configuration settings" Margin="0,8,0,10" />
+                <Border IsEnabled="{Binding Ashita.AshitaCardEnabled}">
                     <StackPanel>
                         <HeaderedContentControl Header="Name" Tag="The name Ashita's launcher shows for this boot configuration instead of its file name.">
-                            <TextBox Text="{Binding Ashita.AshitaName, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldText}"
+                            <TextBox Text="{Binding Ashita.AshitaName, UpdateSourceTrigger=LostFocus}"
                                      AutomationProperties.Name="Name" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="Script" Tag="The script Ashita runs when the game starts, from its scripts folder.">
                             <ComboBox ItemsSource="{Binding Ashita.AshitaScripts}" SelectedItem="{Binding Ashita.AshitaScript}" AutomationProperties.Name="Script" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="Script arguments" Tag="Passed to the script when Ashita runs it, if it takes any.">
-                            <TextBox Text="{Binding Ashita.AshitaScriptArgs, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldText}"
+                            <TextBox Text="{Binding Ashita.AshitaScriptArgs, UpdateSourceTrigger=LostFocus}"
                                      AutomationProperties.Name="Script arguments" />
                         </HeaderedContentControl>
                     </StackPanel>
@@ -56,75 +49,54 @@
             </StackPanel>
 
             <StackPanel Visibility="{Binding Hooks.IsWindower, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Windower folder" Style="{StaticResource Label}" />
+                <TextBlock Text="Windower folder" />
                 <Grid Margin="0,0,0,14" ColumnDefinitions="*,Auto,Auto">
-                    <TextBox Text="{Binding Hooks.WindowerPath, UpdateSourceTrigger=LostFocus}" Style="{StaticResource FieldText}"
+                    <TextBox Text="{Binding Hooks.WindowerPath, UpdateSourceTrigger=LostFocus}"
                              AutomationProperties.Name="Windower folder" />
-                    <Button Style="{StaticResource BrowseButton}"
+                    <Button
                             Command="{Binding Hooks.BrowseWindowerCommand}" />
                     <Button Grid.Column="2" Margin="6,0,0,0" Width="32" Height="32" Padding="0" VerticalAlignment="Center"
-                            Style="{StaticResource IconButton}" Foreground="{DynamicResource Text.2}"
                             DataContext="{Binding Hooks.OpenWindowerFolder}" Command="{Binding OpenCommand}" ToolTip="Open folder" AutomationProperties.Name="Open folder">
                         <controls:SvgIcon Glyph="folder" Width="20" Height="20" />
                     </Button>
                 </Grid>
-                <TextBlock Text="{Binding Hooks.ProfileStatus.Text}" behaviours:State.IsError="{Binding Hooks.ProfileStatus.IsError}" Style="{StaticResource ProfileStatusText}" />
-                <Border Margin="0,0,0,14" Padding="14,10" CornerRadius="{StaticResource Radius.Panel}" BorderThickness="1" BorderBrush="{DynamicResource State.Warn}"
+                <TextBlock Text="{Binding Hooks.ProfileStatus.Text}" behaviours:State.IsError="{Binding Hooks.ProfileStatus.IsError}" />
+                <Border Margin="0,0,0,14" Padding="14,10"
                         Visibility="{Binding Windower.WindowerSettingsProblem, Converter={StaticResource NullToVisibilityConverter}}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource WarnText}" Text="{Binding Windower.WindowerSettingsProblem}" />
-                        <Button Content="START A NEW SETTINGS FILE" HorizontalAlignment="Left" Margin="0,10,0,0" FontSize="12"
-                                Style="{StaticResource PolButton}" Command="{Binding Windower.StartNewWindowerSettingsCommand}"
+                        <TextBlock Text="{Binding Windower.WindowerSettingsProblem}" />
+                        <Button Content="START A NEW SETTINGS FILE" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding Windower.StartNewWindowerSettingsCommand}"
                                 Visibility="{Binding Windower.CanStartNewWindowerSettings, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="Profile settings" Style="{StaticResource Section}" Margin="0,8,0,10" />
-                <Border Style="{StaticResource Card}" IsEnabled="{Binding Windower.CardEnabled}">
+                <TextBlock Text="Profile settings" Margin="0,8,0,10" />
+                <Border IsEnabled="{Binding Windower.CardEnabled}">
                     <StackPanel>
                         <HeaderedContentControl Header="Console key" Tag="The key that opens and closes the Windower console in game.">
-                            <Button x:Name="ConsoleKeyButton" Content="{Binding Windower.ConsoleKeyText}" FontSize="12" Command="{Binding Windower.EditConsoleKeyCommand}"
+                            <Button x:Name="ConsoleKeyButton" Content="{Binding Windower.ConsoleKeyText}" Command="{Binding Windower.EditConsoleKeyCommand}"
                                     PreviewKeyDown="OnConsoleKeyDown" PreviewKeyUp="OnConsoleKeyUp" LostKeyboardFocus="OnConsoleKeyFocusLost"
                                     AutomationProperties.Name="Console key">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource PolButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Windower.WaitingForConsoleKey}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource Text.1}" />
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border Background="{DynamicResource Primary.Muted}" BorderBrush="{DynamicResource Primary}"
-                                                                    BorderThickness="1" Padding="{TemplateBinding Padding}">
-                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
                             </Button>
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="Allow the Windows key" Tag="Makes Windows handle keybinds before Windower. Required for normal Windows 11 Alt-Tab behaviour.">
-                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding Windower.AllowWinKey}"
+                            <ToggleButton IsChecked="{Binding Windower.AllowWinKey}"
                                           AutomationProperties.Name="Allow the Windows key" />
                         </HeaderedContentControl>
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="Updates" Style="{StaticResource Section}" />
-                <Border Style="{StaticResource Card}" IsEnabled="{Binding Windower.WindowerBranchEnabled}">
+                <TextBlock Text="Updates" />
+                <Border IsEnabled="{Binding Windower.WindowerBranchEnabled}">
                     <StackPanel>
                         <HeaderedContentControl Header="Branch">
                             <HeaderedContentControl.Tag>
-                                <TextBlock Style="{StaticResource Help}"><Run Text="Switches Windower, its plugins and its addons between Stable and Development. The switch happens the next time you log in. " /><Bold>Leave this on Stable unless you know what you're doing.</Bold></TextBlock>
+                                <TextBlock><Run Text="Switches Windower, its plugins and its addons between Stable and Development. The switch happens the next time you log in. " /><Bold>Leave this on Stable unless you know what you're doing.</Bold></TextBlock>
                             </HeaderedContentControl.Tag>
-                            <Button Content="{Binding Windower.WindowerBranchName, Converter={StaticResource UpperCase}}" Style="{StaticResource PolButton}" FontSize="12"
+                            <Button Content="{Binding Windower.WindowerBranchName, Converter={StaticResource UpperCase}}"
                                     Command="{Binding Windower.FlipWindowerBranchCommand}" AutomationProperties.Name="Branch" />
                         </HeaderedContentControl>
-                        <TextBlock Style="{StaticResource IntroText}" Text="{Binding Windower.VersionText}" Margin="0,2,0,10"
+                        <TextBlock Text="{Binding Windower.VersionText}" Margin="0,2,0,10"
                                    Visibility="{Binding Windower.VersionText, Converter={StaticResource NullToVisibilityConverter}}" />
                     </StackPanel>
                 </Border>

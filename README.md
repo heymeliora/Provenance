@@ -25,9 +25,9 @@ Found a bug? Open an [issue](https://github.com/Daleterrence/Provenance/issues).
 You'll need the .NET 10 SDK, PowerShell 7, and the Visual Studio Build Tools with the C++ x86/x64 tools.
 
 1. Run `pwsh native/build-native.ps1`. It builds the native parts, and downloads Provenance's images the first time (about 7 MB), as they aren't in this repository.
-2. Run `dotnet build src/Provenance.Wpf`.
+2. On Windows, run `dotnet build src/Provenance.WinUI`.
 
-The app is 32-bit, so running your build also needs the x86 .NET 10 Desktop Runtime.
+The app is 32-bit and targets Windows. Release builds include the .NET runtime and Windows App SDK.
 
 ## Licence
 

@@ -29,6 +29,7 @@ public sealed class PreLaunchLink
 
     public required Func<int?> Pid { get; init; }
     public required Func<string, bool> Ask { get; init; }
+    public Func<string, Task<bool>>? AskAsync { get; init; }
     public required Action<string> Failed { get; init; }
     public Action<string>? Saying { get; init; }
     public Func<string?> PageWaiting { get; init; } = () => null;
@@ -57,8 +58,8 @@ public sealed class PreLaunchLink
             await Delay(Tick);
         }
         if (Read(pid) is not { } snap || For(snap) is not { } plan) return PreLaunchResult.Play;
-        if (plan.Ask && !Ask(string.Format(AskText, plan.Active.Name)))
-            return Ask(ShowListText) ? PreLaunchResult.ShowHandles : PreLaunchResult.Stop;
+        if (plan.Ask && !await ConfirmAsync(string.Format(AskText, plan.Active.Name)))
+            return await ConfirmAsync(ShowListText) ? PreLaunchResult.ShowHandles : PreLaunchResult.Stop;
         if (plan.Fit.Count > 0)
         {
             var (gone, failed) = await SaveAsync(pid, plan);
@@ -70,9 +71,11 @@ public sealed class PreLaunchLink
             }
         }
         if (plan.Fit.Count < plan.Unlinked.Count && Alive(pid))
-            return Ask(string.Format(FullText, plan.Active.Name)) ? PreLaunchResult.ShowHandles : PreLaunchResult.Stop;
+            return await ConfirmAsync(string.Format(FullText, plan.Active.Name)) ? PreLaunchResult.ShowHandles : PreLaunchResult.Stop;
         return PreLaunchResult.Play;
     }
+
+    private Task<bool> ConfirmAsync(string text) => AskAsync?.Invoke(text) ?? Task.FromResult(Ask(text));
 
     private static string Failure(string state) =>
         state == "failed:-7168" ? HookFailures.Handles.PreLaunchAlreadyLinked : HandleList.Failed(HandleChange.Link, state);

@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using MaterialDesignThemes.Wpf;
 using Provenance.Common.Settings;
 using Provenance.Common.Social;
 using Provenance.Wpf.Controls;
@@ -260,7 +259,7 @@ public partial class SocialWindow : AppWindow
 
     private void OnAddFriend(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm) SvgIcon.OpenWhile(sender, () => vm.AddFriend());
+        Vm?.AddFriend();
     }
 
     private void OnUnignore(object sender, RoutedEventArgs e)

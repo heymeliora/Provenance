@@ -106,6 +106,6 @@ public partial class FriendsList : UserControl
 
     private void OnAddFriend(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm) SvgIcon.OpenWhile(sender, () => vm.AddFriend());
+        Vm?.AddFriend();
     }
 }

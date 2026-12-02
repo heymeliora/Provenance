@@ -31,8 +31,7 @@ public partial class PlayCard : UserControl
         {
             var menu = new ContextMenu();
             Menus.Fill(menu, vm.PlayPlatform.ChoicesMenu());
-            PlayChoicesIcon.IsOpen = true;
-            menu.Closed += (_, _) => PlayChoicesIcon.IsOpen = Menus.OpenFrom(cog);
+            menu.Closed += (_, _) => Menus.OpenFrom(cog);
             return menu;
         });
     }

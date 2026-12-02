@@ -12,7 +12,6 @@ public partial class PopOutWindow : AppWindow
     {
         Conversation = conversation;
         InitializeComponent();
-        Bar.UpperCase = false;
         Bar.Title = conversation.Title;
         conversation.PropertyChanged += OnConversationChanged;
         var social = conversation.Messages.Social;

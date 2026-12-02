@@ -1,8 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Serilog;
@@ -11,10 +9,10 @@ namespace Provenance.Wpf.Controls;
 
 public sealed class ZoneSlideshow : Grid
 {
-    internal static readonly TimeSpan Hold = TimeSpan.FromSeconds(8), Fade = TimeSpan.FromSeconds(2.5);
+    internal static readonly TimeSpan Hold = TimeSpan.FromSeconds(8);
     private readonly DispatcherTimer _timer = new() { Interval = Hold };
     private readonly ZoneOrder _order;
-    private Image _front = Picture(), _back = Picture();
+    private readonly Image _picture = Picture();
 
     public ZoneSlideshow() : this(Path.Combine(AppContext.BaseDirectory, "zones")) { }
 
@@ -22,51 +20,25 @@ public sealed class ZoneSlideshow : Grid
     {
         _order = new ZoneOrder(ZoneOrder.Find(folder), Random.Shared);
         ClipToBounds = true;
-        OpacityMask = Edges(horizontal: true, 0.1);
-        var inner = new Grid { OpacityMask = Edges(horizontal: false, 0.22) };
-        inner.Children.Add(_back);
-        inner.Children.Add(_front);
-        Children.Add(inner);
+        Children.Add(_picture);
         _timer.Tick += (_, _) => Next();
         IsVisibleChanged += (_, _) => { if (IsVisible) Start(); else _timer.Stop(); };
         Unloaded += (_, _) => _timer.Stop();
     }
 
     internal int Pictures => _order.Count;
-    internal Image Showing => _front;
+    internal Image Showing => _picture;
 
     private void Start()
     {
         if (_order.Count == 0) return;
-        if (_front.Source is null && Load(_order.Next()) is { } first)
-        {
-            _front.Source = first;
-            FadeIn(_front, null);
-        }
+        if (_picture.Source is null) _picture.Source = Load(_order.Next());
         _timer.Start();
     }
 
     internal void Next()
     {
-        if (Load(_order.Next()) is not { } next) return;
-        var (incoming, outgoing) = (_back, _front);
-        incoming.Source = next;
-        SetZIndex(incoming, 1);
-        SetZIndex(outgoing, 0);
-        FadeIn(incoming, outgoing);
-        (_front, _back) = (incoming, outgoing);
-    }
-
-    private static void FadeIn(Image incoming, Image? outgoing)
-    {
-        var fade = new DoubleAnimation(0, 1, Fade) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
-        if (outgoing != null)
-            fade.Completed += (_, _) =>
-            {
-                outgoing.BeginAnimation(OpacityProperty, null);
-                outgoing.Opacity = 0;
-            };
-        incoming.BeginAnimation(OpacityProperty, fade);
+        _picture.Source = Load(_order.Next());
     }
 
     private static BitmapImage? Load(string? path)
@@ -89,18 +61,7 @@ public sealed class ZoneSlideshow : Grid
         }
     }
 
-    private static Image Picture() => new() { Stretch = Stretch.UniformToFill, Opacity = 0 };
-
-    private static LinearGradientBrush Edges(bool horizontal, double fade)
-    {
-        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = horizontal ? new Point(1, 0) : new Point(0, 1) };
-        brush.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
-        brush.GradientStops.Add(new GradientStop(Colors.Black, fade));
-        brush.GradientStops.Add(new GradientStop(Colors.Black, 1 - fade));
-        brush.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
-        brush.Freeze();
-        return brush;
-    }
+    private static Image Picture() => new() { Stretch = Stretch.UniformToFill };
 }
 
 internal sealed class ZoneOrder(IReadOnlyList<string> files, Random random)
