@@ -6,7 +6,10 @@ using Provenance.Common.Game.Ashita;
 using Provenance.Common.Game.ThirdParty;
 using Provenance.Common.Game.Windower;
 using Provenance.Common.PolFormat;
+using Provenance.Common.Security;
 using Provenance.Common.Settings;
+using Provenance.WinUI.Views.Dialogs;
+using Provenance.WinUI.Controls;
 using Serilog;
 
 namespace Provenance.WinUI.Views.Settings;
@@ -14,13 +17,19 @@ namespace Provenance.WinUI.Views.Settings;
 internal sealed class HookProfilesPage : UserControl
 {
     private readonly SettingsService _settings;
-    private readonly StackPanel _form = new() { Spacing = 12, Padding = new Thickness(16) };
+    private readonly StackPanel _form = new() { Spacing = 12, Padding = new Thickness(12), MaxWidth = 1000, HorizontalAlignment = HorizontalAlignment.Center };
+    private StackPanel? _section;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
 
     internal HookProfilesPage(SettingsService settings)
     {
         _settings = settings;
-        Content = new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = new ScrollViewer
+        {
+            Content = _form,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
         Loaded += (_, _) => Refresh();
     }
 
@@ -28,24 +37,41 @@ internal sealed class HookProfilesPage : UserControl
     {
         if (!IsLoaded) return;
         _form.Children.Clear();
+        _section = null;
         var current = _settings.Current;
         var platform = current.ThirdPartyHookPlatform;
-        _form.Children.Add(new TextBlock
+        _form.Children.Add(FluentSurface.Card(new TextBlock
         {
             Text = "Choose the Windower profile or Ashita boot configuration used for a normal account launch. Multi-account launches can use a different choice for each account.",
             TextWrapping = TextWrapping.Wrap,
-        });
+        }));
         if (platform is not (ThirdPartyHook.Windower or ThirdPartyHook.Ashita))
         {
-            _form.Children.Add(new TextBlock { Text = "Choose Windower or Ashita in General Settings first.", TextWrapping = TextWrapping.Wrap });
+            _form.Children.Add(FluentSurface.Card(new InfoBar
+            {
+                Title = "Choose a game hook first",
+                Message = "Choose Windower or Ashita in General Settings first.",
+                Severity = InfoBarSeverity.Informational,
+                IsOpen = true,
+                IsClosable = false,
+            }));
             return;
         }
+
+        BeginSection(platform == ThirdPartyHook.Ashita ? "Ashita configuration" : "Windower profile");
 
         var target = PlayTarget.For(current, null, platform);
         string? directory = target.Dir;
         if (directory is null)
         {
-            _form.Children.Add(new TextBlock { Text = "The configured folder could not be found. Update it in General Settings.", TextWrapping = TextWrapping.Wrap });
+            Add(new InfoBar
+            {
+                Title = "Installation folder not found",
+                Message = "The configured folder could not be found. Update it in General Settings.",
+                Severity = InfoBarSeverity.Warning,
+                IsOpen = true,
+                IsClosable = false,
+            });
             return;
         }
 
@@ -85,7 +111,7 @@ internal sealed class HookProfilesPage : UserControl
                 else s.WindowerProfile = name;
             });
         };
-        _form.Children.Add(picker);
+        Add(picker);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         AddAction(actions, "New", async () =>
         {
@@ -123,16 +149,23 @@ internal sealed class HookProfilesPage : UserControl
                 if (await confirm.ShowAsync() == ContentDialogResult.Primary) Change(() => { manager.Delete(selected.Name); return null; });
             });
         }
-        _form.Children.Add(actions);
+        Add(actions);
         if (selected.Name is not null && platform == ThirdPartyHook.Windower)
             AddWindowerProfile(directory, selected.Name);
         else if (selected.Name is not null && platform == ThirdPartyHook.Ashita)
             AddAshitaProfile(directory, selected.Name);
 
         if (platform == ThirdPartyHook.Windower) AddWindowerUpdates(directory);
-        _form.Children.Add(_status);
+        Add(_status);
         if (choices.Length == 0)
-            _form.Children.Add(new TextBlock { Text = "No profiles were found in the configured folder.", TextWrapping = TextWrapping.Wrap });
+            Add(new InfoBar
+            {
+                Title = "No profiles found",
+                Message = "Create a profile or check the configured Windower or Ashita folder.",
+                Severity = InfoBarSeverity.Informational,
+                IsOpen = true,
+                IsClosable = false,
+            });
     }
 
     private void AddWindowerProfile(string directory, string name)
@@ -141,14 +174,51 @@ internal sealed class HookProfilesPage : UserControl
         try { file = WindowerSettingsFile.Load(directory); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _form.Children.Add(new TextBlock { Text = "Couldn't read Windower's settings.xml.", TextWrapping = TextWrapping.Wrap });
+            Add(new InfoBar { Title = "Windower settings unavailable", Message = "Couldn't read Windower's settings.xml.", Severity = InfoBarSeverity.Warning, IsOpen = true, IsClosable = false });
             Log.Warning(ex, "Couldn't load Windower profile settings");
             return;
         }
         if (file.LoadError is { } why)
         {
-            _form.Children.Add(new TextBlock { Text = file.Unreadable("fix the file before changing profile settings."), TextWrapping = TextWrapping.Wrap });
+            var linked = FolderPins.Linked(directory);
+            Add(new TextBlock
+            {
+                Text = file.Unreadable(linked
+                    ? "fix the file before changing profile settings."
+                    : "choose Start a new settings file to preserve the old file and create a fresh Default profile."),
+                TextWrapping = TextWrapping.Wrap,
+            });
             Log.Warning("Windower settings file is invalid: {Reason}", why);
+            if (!linked)
+            {
+                var startFresh = new Button { Content = "Start a new settings file" };
+                startFresh.Click += async (_, _) =>
+                {
+                    if (!await MessageDialog.ConfirmAsync(XamlRoot, "Start a new settings file",
+                            "Windower's settings.xml can't be read. Provenance will keep it next to the new one, which starts with just the Default profile.",
+                            "Start a new one", safeDefault: true)) return;
+                    try
+                    {
+                        var moved = await Task.Run(() =>
+                        {
+                            var fresh = WindowerSettingsFile.Load(directory);
+                            var previous = fresh.MoveBadFileAside(directory);
+                            fresh.Save(directory);
+                            return previous;
+                        });
+                        _settings.Save(_settings.Current);
+                        _status.Text = moved is null ? "A new Windower settings file was created." :
+                            $"Windower's old settings.xml is kept as {Path.GetFileName(moved)}.";
+                        Refresh();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warning(ex, "Could not set Windower's settings.xml aside");
+                        _status.Text = "Provenance couldn't preserve Windower's old settings file and start a new one.";
+                    }
+                };
+                Add(startFresh);
+            }
             return;
         }
         var profile = file.Find(name) ?? (name.Length == 0 ? file.Unnamed : null);
@@ -168,11 +238,11 @@ internal sealed class HookProfilesPage : UserControl
             if (keyPicker.SelectedItem is ConsoleKeyChoice choice)
                 SaveWindower(directory, name, p => p.ConsoleKey = choice.Key);
         };
-        _form.Children.Add(keyPicker);
+        Add(keyPicker);
 
         var allowWindows = new ToggleSwitch { Header = "Allow the Windows key", IsOn = profile.AllowWinKey };
         allowWindows.Toggled += (_, _) => SaveWindower(directory, name, p => p.AllowWinKey = allowWindows.IsOn);
-        _form.Children.Add(allowWindows);
+        Add(allowWindows);
     }
 
     private void SaveWindower(string directory, string profileName, Action<WindowerProfile> change)
@@ -233,8 +303,8 @@ internal sealed class HookProfilesPage : UserControl
             }
             finally { branch.IsEnabled = true; }
         };
-        _form.Children.Add(branch);
-        _form.Children.Add(new TextBlock
+        Add(branch);
+        Add(new TextBlock
         {
             Text = "Stable is recommended. Development switches Windower, its plugins and addons to the development branch at the next login.",
             TextWrapping = TextWrapping.Wrap,
@@ -256,7 +326,7 @@ internal sealed class HookProfilesPage : UserControl
 
             var label = new TextBox { Header = "Ashita configuration name", Text = config.Name ?? "" };
             label.LostFocus += (_, _) => SaveAshita(path, c => c.Name = label.Text.Trim(), () => Refresh());
-            _form.Children.Add(label);
+            Add(label);
             var scriptPicker = new ComboBox
             {
                 Header = "Startup script",
@@ -268,12 +338,12 @@ internal sealed class HookProfilesPage : UserControl
             {
                 if (scriptPicker.SelectedItem is string value) SaveAshita(path, c => c.Script = value == none ? "" : value);
             };
-            _form.Children.Add(scriptPicker);
+            Add(scriptPicker);
             var args = new TextBox { Header = "Startup script arguments", Text = config.ScriptArgs ?? "" };
             args.LostFocus += (_, _) => SaveAshita(path, c => c.ScriptArgs = args.Text.Trim());
-            _form.Children.Add(args);
+            Add(args);
             if (AshitaBootFiles.IsShippedExample(name))
-                _form.Children.Add(new TextBlock { Text = "The bundled example configuration is read-only. Duplicate it to change these settings.", TextWrapping = TextWrapping.Wrap });
+                Add(new TextBlock { Text = "The bundled example configuration is read-only. Duplicate it to change these settings.", TextWrapping = TextWrapping.Wrap });
             if (AshitaBootFiles.IsShippedExample(name))
             {
                 label.IsEnabled = scriptPicker.IsEnabled = args.IsEnabled = false;
@@ -282,7 +352,7 @@ internal sealed class HookProfilesPage : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Log.Warning(ex, "Couldn't load Ashita boot configuration {Name}", name);
-            _form.Children.Add(new TextBlock { Text = "Couldn't read this Ashita boot configuration.", TextWrapping = TextWrapping.Wrap });
+            Add(new InfoBar { Title = "Ashita configuration unavailable", Message = "Couldn't read this Ashita boot configuration.", Severity = InfoBarSeverity.Warning, IsOpen = true, IsClosable = false });
         }
     }
 
@@ -302,6 +372,20 @@ internal sealed class HookProfilesPage : UserControl
             _status.Text = "Couldn't save this Ashita boot configuration. Check that the file is writable.";
         }
     }
+
+    private void BeginSection(string title)
+    {
+        var section = new StackPanel { Spacing = 10 };
+        section.Children.Add(new TextBlock
+        {
+            Text = title,
+            Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"],
+        });
+        _form.Children.Add(FluentSurface.Card(section));
+        _section = section;
+    }
+
+    private void Add(UIElement element) => (_section ?? _form).Children.Add(element);
 
     private void AddAction(Panel actions, string title, Func<Task> run)
     {

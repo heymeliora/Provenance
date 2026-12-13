@@ -51,7 +51,7 @@ public static partial class GameSettingsBackup
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     public static string DefaultFolder =>
-        Path.Combine(AppPaths.UserData ?? "Provenance", "Backups");
+        Path.Combine(AppPaths.UserData ?? AppPaths.DataDirectoryName, "Backups");
 
     public static string FolderOrDefault(string? chosen) =>
         chosen?.Trim() is { Length: > 0 } c && Path.IsPathFullyQualified(c) ? c : DefaultFolder;

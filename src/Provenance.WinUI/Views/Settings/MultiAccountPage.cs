@@ -6,18 +6,24 @@ using Provenance.Common.Game.ThirdParty;
 using Provenance.Common.Game.Windower;
 using Provenance.Common.Settings;
 using Serilog;
+using Provenance.WinUI.Controls;
 
 namespace Provenance.WinUI.Views.Settings;
 
 internal sealed class MultiAccountPage : UserControl
 {
     private readonly SettingsService _settings;
-    private readonly StackPanel _form = new() { Spacing = 12 };
+    private readonly StackPanel _form = new() { Spacing = 12, Padding = new Thickness(12), MaxWidth = 960, HorizontalAlignment = HorizontalAlignment.Center };
 
     internal MultiAccountPage(SettingsService settings)
     {
         _settings = settings;
-        Content = new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = new ScrollViewer
+        {
+            Content = _form,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
         Loaded += (_, _) => Refresh();
     }
 
@@ -28,17 +34,35 @@ internal sealed class MultiAccountPage : UserControl
         var settings = _settings.Current;
         var platform = settings.ThirdPartyHookPlatform;
         var supported = platform is ThirdPartyHook.Windower or ThirdPartyHook.Ashita;
-        _form.Children.Add(Text("Choose which accounts to start and the order in which they launch."));
+        _form.Children.Add(FluentSurface.Card(Text("Choose which accounts to start, set the order they launch in, and assign a Windower profile or Ashita configuration to each account.")));
         if (!supported)
-            _form.Children.Add(Text("Multi-account login needs Windower or Ashita. Choose one in General Settings."));
+            _form.Children.Add(FluentSurface.Card(new InfoBar
+            {
+                Title = "Choose a game hook first",
+                Message = "Multi-account login needs Windower or Ashita. Choose one in General Settings.",
+                Severity = InfoBarSeverity.Informational,
+                IsOpen = true,
+                IsClosable = false,
+            }));
 
-        AddToggle("Continue after a login error", settings.MultiContinueOnError, (s, value) => s.MultiContinueOnError = value, supported);
-        AddToggle("Close Provenance when finished", settings.MultiCloseWhenFinished, (s, value) => s.MultiCloseWhenFinished = value, supported);
-        AddToggle("Start all accounts when Provenance opens", settings.MultiStartAtOpen, (s, value) => s.MultiStartAtOpen = value, supported);
+        var behavior = new StackPanel { Spacing = 8 };
+        behavior.Children.Add(new TextBlock { Text = "Startup behavior", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        AddToggle("Continue after a login error", settings.MultiContinueOnError, (s, value) => s.MultiContinueOnError = value, supported, behavior);
+        AddToggle("Close Provenance when finished", settings.MultiCloseWhenFinished, (s, value) => s.MultiCloseWhenFinished = value, supported, behavior);
+        AddToggle("Start all accounts when Provenance opens", settings.MultiStartAtOpen, (s, value) => s.MultiStartAtOpen = value, supported, behavior);
+        _form.Children.Add(FluentSurface.Card(behavior));
 
         var profiles = ProfilesInOrder(settings);
         var choices = Choices(settings);
-        if (profiles.Length == 0) _form.Children.Add(Text("Add an account to configure multi-account login."));
+        _form.Children.Add(new TextBlock { Text = "Accounts", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"], Margin = new Thickness(4, 8, 0, 0) });
+        if (profiles.Length == 0) _form.Children.Add(FluentSurface.Card(new InfoBar
+        {
+            Title = "No saved accounts",
+            Message = "Add an account before configuring multi-account login.",
+            Severity = InfoBarSeverity.Informational,
+            IsOpen = true,
+            IsClosable = false,
+        }));
 
         for (int i = 0; i < profiles.Length; i++)
         {
@@ -74,7 +98,7 @@ internal sealed class MultiAccountPage : UserControl
             order.Children.Add(MoveButton("Move up", name, profile.Id, -1, supported && i > 0));
             order.Children.Add(MoveButton("Move down", name, profile.Id, 1, supported && i < profiles.Length - 1));
             row.Children.Add(order);
-            _form.Children.Add(row);
+            _form.Children.Add(FluentSurface.Card(row));
         }
     }
 
@@ -138,11 +162,11 @@ internal sealed class MultiAccountPage : UserControl
         }
     }
 
-    private void AddToggle(string label, bool initial, Action<LauncherSettings, bool> change, bool enabled)
+    private void AddToggle(string label, bool initial, Action<LauncherSettings, bool> change, bool enabled, Panel target)
     {
         var toggle = new ToggleSwitch { Header = label, IsOn = initial, IsEnabled = enabled };
         toggle.Toggled += (_, _) => _settings.SaveChange(s => change(s, toggle.IsOn));
-        _form.Children.Add(toggle);
+        target.Children.Add(toggle);
     }
 
     private static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };

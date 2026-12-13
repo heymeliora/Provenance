@@ -36,7 +36,7 @@ public static class AdminLock
         if (!FileNames.IsPlainFileName(name) || name.Contains(".."))
             throw new ArgumentException("A plain lock name is needed.", nameof(name));
         var dir = _dir ?? throw new InvalidOperationException(
-            "The folder of Provenance's locks is not set (AdminLock.Dir): a lock needs a folder only administrators can open.");
+            "The folder for Provenance's runtime locks is not set (AdminLock.Dir).");
         return Path.Combine(dir, name + ".lock");
     }
 

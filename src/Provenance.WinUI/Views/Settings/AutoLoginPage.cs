@@ -3,19 +3,25 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Provenance.Common.Settings;
 using Provenance.WinUI.ViewModels.Settings;
+using Provenance.WinUI.Controls;
 
 namespace Provenance.WinUI.Views.Settings;
 
 internal sealed class AutoLoginPage : UserControl
 {
     private readonly SettingsService _settings;
-    private readonly StackPanel _form = new() { Spacing = 12 };
+    private readonly StackPanel _form = new() { Spacing = 12, Padding = new Thickness(12), MaxWidth = 960, HorizontalAlignment = HorizontalAlignment.Center };
     private AutoLoginSettings? _model;
 
     internal AutoLoginPage(SettingsService settings)
     {
         _settings = settings;
-        Content = new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = new ScrollViewer
+        {
+            Content = _form,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
         Loaded += (_, _) => Refresh();
     }
 
@@ -25,12 +31,13 @@ internal sealed class AutoLoginPage : UserControl
         _model ??= new AutoLoginSettings(_settings);
         _model.Load();
         _form.Children.Clear();
-        _form.Children.Add(Text(AutoLoginSettings.IntroText));
+        _form.Children.Add(FluentSurface.Card(Text(AutoLoginSettings.IntroText)));
 
+        var licenceGroup = new StackPanel { Spacing = 6 };
         var licence = new ToggleSwitch { Header = "Accept the licence agreement" };
         var licenceHelp = Text("");
-        _form.Children.Add(licence);
-        _form.Children.Add(licenceHelp);
+        licenceGroup.Children.Add(licence);
+        licenceGroup.Children.Add(licenceHelp);
         var updating = false;
 
         void UpdateLicence()
@@ -47,8 +54,16 @@ internal sealed class AutoLoginPage : UserControl
         {
             if (!updating) _model.AcceptLicence = licence.IsOn;
         };
+        _form.Children.Add(FluentSurface.Card(licenceGroup));
 
-        if (_model.Rows.Count == 0) _form.Children.Add(Text("Add an account to choose its character."));
+        if (_model.Rows.Count == 0) _form.Children.Add(FluentSurface.Card(new InfoBar
+        {
+            Title = "No accounts available",
+            Message = "Add an account and log in once to choose its character for automatic login.",
+            Severity = InfoBarSeverity.Informational,
+            IsOpen = true,
+            IsClosable = false,
+        }));
         foreach (var row in _model.Rows)
         {
             var group = new StackPanel { Spacing = 4 };
@@ -74,9 +89,9 @@ internal sealed class AutoLoginPage : UserControl
             group.Children.Add(restart);
             group.Children.Add(Text($"{AutoLoginSettings.RestartHelpText} {AutoLoginSettings.RestartNeedsText}"));
             if (row.UsesOtp) group.Children.Add(Text(AutoLoginSettings.RestartOtpText));
-            _form.Children.Add(group);
+            _form.Children.Add(FluentSurface.Card(group));
         }
-        _form.Children.Add(Text(AutoLoginSettings.OthersText));
+        _form.Children.Add(FluentSurface.Card(Text(AutoLoginSettings.OthersText)));
     }
 
     private static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };

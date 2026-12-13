@@ -49,7 +49,7 @@ internal sealed class ChannelSource(string url, SemanticVersion? installed, IFil
         }
         // only full packages are ever published, and Velopack runs a delta through Update.exe before anything's checked
         var full = assets.Where(a => a.Type == VelopackAssetType.Full).ToArray();
-        feedRead?.Invoke([.. full.Select(a => a.Version)]);
+        feedRead?.Invoke(full.Select(a => a.Version).ToArray());
         return new VelopackAssetFeed { Assets = full };
     }
 

@@ -63,14 +63,22 @@ internal static class SelfUpdater
                     return false;
                 }
 
-                if (RunningFrom(locator.RootAppDir, "Update") is not null)
+                if (locator.RootAppDir is not { Length: > 0 } appRoot)
+                {
+                    Log.Warning("Velopack has no installation directory; skipping the update check");
+                    dialog.Hide();
+                    await shown;
+                    return false;
+                }
+
+                if (RunningFrom(appRoot, "Update") is not null)
                 {
                     Log.Information("Another Update.exe is installing Provenance; this copy closes");
                     dialog.Hide();
                     await shown;
                     return true;
                 }
-                if (RunningFrom(locator.RootAppDir, InUseNames) is not null)
+                if (RunningFrom(appRoot, InUseNames) is not null)
                 {
                     Log.Information("Another Provenance or PlayOnline process is using this install folder; update check is deferred");
                     dialog.Hide();
@@ -140,10 +148,10 @@ internal static class SelfUpdater
                     throw new UpdateFailure("Provenance couldn't download the update", "The update couldn't be verified before installation. Check your internet connection and try again.");
                 }
 
-                if (!await CloseOtherCopiesAsync(locator.RootAppDir, cancel.Token))
+                if (!await CloseOtherCopiesAsync(appRoot, cancel.Token))
                     throw new UpdateFailure("Provenance couldn't close", "Another copy of Provenance is still open. Close it and try the update again.");
 
-                if (RunningFrom(locator.RootAppDir, InUseNames) is not null)
+                if (RunningFrom(appRoot, InUseNames) is not null)
                 {
                     dialog.Hide();
                     await shown;
@@ -182,6 +190,50 @@ internal static class SelfUpdater
             }
         }
         return true;
+    }
+
+    internal static async Task<bool> UpdateWaitingAsync()
+    {
+        if (!InstalledCopy) return false;
+        try
+        {
+            var locator = VelopackLocator.Current;
+            var updates = new UpdateManager(new ChannelSource(UpdateServer, locator.CurrentlyInstalledVersion, feedRead: NoteFeed), null, locator);
+            if (!updates.IsInstalled) return false;
+            var check = Task.Run(() => updates.CheckForUpdatesAsync());
+            if (await Task.WhenAny(check, Task.Delay(CheckTimeout)) != check)
+            {
+                _ = check.ContinueWith(t => Log.Debug(t.Exception, "The background update check failed"), TaskContinuationOptions.OnlyOnFaulted);
+                return false;
+            }
+            return await check is not null;
+        }
+        catch (Exception ex)
+        {
+            Log.Information(ex, "The background update check failed; leaving it for the next start");
+            return false;
+        }
+    }
+
+    internal static async Task RestartNowAsync(bool shiftAtStart, CancellationToken cancellationToken)
+    {
+        var locator = VelopackLocator.Current;
+        if (locator.RootAppDir is not { Length: > 0 } appRoot)
+            throw new UpdateFailure("Provenance couldn't restart", "Windows couldn't locate the installed app directory.");
+        var source = new ChannelSource(UpdateServer, locator.CurrentlyInstalledVersion, feedRead: NoteFeed);
+        var updates = new UpdateManager(source, null, locator);
+        var check = Task.Run(() => updates.CheckForUpdatesAsync(), cancellationToken);
+        if (await Task.WhenAny(check, Task.Delay(CheckTimeout, cancellationToken)) != check)
+            throw new UpdateFailure("Provenance couldn't restart", "The update check took too long. Try again.");
+        var update = await check;
+        if (update is null)
+            throw new UpdateFailure("Provenance couldn't restart", "The update is no longer available. Try again later.");
+        var target = update.TargetFullRelease;
+        var package = locator.PackagesDir is { } packages ? Path.Combine(packages, target.FileName) : null;
+        await source.RecheckAsync(target, package, cancellationToken);
+        if (!await CloseOtherCopiesAsync(appRoot, cancellationToken))
+            throw new UpdateFailure("Provenance couldn't close", "Another copy of Provenance is still open. Close it and try again.");
+        UpdateExe.Apply(locator, target, silent: false, waitPid: checked((uint)Environment.ProcessId), restart: true, LaunchArgs.ForRestartNow());
     }
 
     private static void NoteFeed(IReadOnlyList<SemanticVersion> feed)

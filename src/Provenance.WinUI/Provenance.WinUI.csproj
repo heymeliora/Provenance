@@ -30,6 +30,9 @@
     <ProjectReference Include="..\Provenance.Common\Provenance.Common.csproj" />
     <ProjectReference Include="..\Provenance.OtpHelper\Provenance.OtpHelper.csproj" ReferenceOutputAssembly="false" />
     <Content Include="@(NativeFile)" Link="native\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(ProvenanceAssetsDir)\app\icons\chat_face-*.svg" Link="Assets\icons\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(ProvenanceAssetsDir)\app\bg-logo.png" Link="Assets\bg-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(ProvenanceAssetsDir)\installer\zones\*.jpg" Link="zones\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="RequireAssets" BeforeTargets="BeforeBuild">

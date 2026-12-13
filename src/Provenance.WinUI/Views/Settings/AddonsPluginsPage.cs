@@ -11,15 +11,21 @@ using Provenance.Common.Settings;
 using Provenance.WinUI.Services;
 using Provenance.WinUI.Views.Dialogs;
 using Serilog;
+using Provenance.WinUI.Controls;
 
 namespace Provenance.WinUI.Views.Settings;
 
 internal sealed class AddonsPluginsPage : UserControl
 {
-    private sealed record Entry(AddonKind Kind, AddonListing Listing, bool Enabled, bool CanChange, string? Note = null, bool CanInstall = false);
+    private const string InitTxtGroup = "Loaded by your init.txt";
+    private const string InitCommandGroup = "Loaded by this profile's init command";
+    private const string AshitaScriptGroup = "Set by your script";
+
+    private sealed record Entry(AddonKind Kind, AddonListing Listing, bool Enabled, bool CanChange,
+        string? Note = null, bool CanInstall = false, string? Group = null);
 
     private readonly SettingsService _settings;
-    private readonly StackPanel _form = new() { Spacing = 10, Padding = new Thickness(16) };
+    private readonly StackPanel _form = new() { Spacing = 12, Padding = new Thickness(12), MaxWidth = 1120, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly StackPanel _rows = new() { Spacing = 8 };
     private readonly ComboBox _category = new() { MinWidth = 210 };
     private readonly TextBox _search = new() { Header = "Search" };
@@ -28,22 +34,34 @@ internal sealed class AddonsPluginsPage : UserControl
     private Entry[] _entries = [];
     private int _request;
     private bool _updatingGlobal;
+    private bool _syncingSections;
     private bool _busy;
+    private readonly List<Expander> _sectionExpanders = [];
 
     internal AddonsPluginsPage(SettingsService settings)
     {
         _settings = settings;
-        Content = new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        _form.Children.Add(new TextBlock
+        Content = new ScrollViewer
+        {
+            Content = _form,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        _form.Children.Add(FluentSurface.Card(new TextBlock
         {
             Text = "Turn installed addons and plugins on or off for the selected Windower profile or Ashita boot configuration. Changes save to that profile's settings.",
             TextWrapping = TextWrapping.Wrap,
-        });
-        _form.Children.Add(_category);
-        _form.Children.Add(_global);
-        _form.Children.Add(_search);
-        _form.Children.Add(_status);
-        _form.Children.Add(_rows);
+        }));
+        var filters = new StackPanel { Spacing = 10 };
+        filters.Children.Add(new TextBlock { Text = "Browse installed content", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        filters.Children.Add(_category);
+        filters.Children.Add(_global);
+        filters.Children.Add(_search);
+        _form.Children.Add(FluentSurface.Card(filters));
+        var results = new StackPanel { Spacing = 8 };
+        results.Children.Add(_status);
+        results.Children.Add(_rows);
+        _form.Children.Add(FluentSurface.Card(results));
         _category.SelectionChanged += (_, _) => Render();
         _search.TextChanged += (_, _) => Render();
         _global.Toggled += async (_, _) =>
@@ -127,20 +145,26 @@ internal sealed class AddonsPluginsPage : UserControl
             var addonMetadata = WindowerAddons.AddonsXml(dir);
             var addons = WindowerAddons.Scan(dir, addonMetadata, readmes: true);
             var profile = config.Find(target.Profile) ?? new WindowerProfile();
-            var launch = WindowerAddonList.ForLaunch(dir, profile, effective, plugins, addons);
-            var initPlugins = launch.InitCommandPlugins.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var initAddons = launch.InitCommandAddons.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var pluginLaunch = WindowerAddonList.ForLaunch(dir, profile,
+                new WindowerAddonList { Plugins = effective.Plugins }, plugins, addons);
+            var addonLaunch = WindowerAddonList.ForLaunch(dir, profile,
+                new WindowerAddonList { Addons = effective.Addons }, plugins, addons);
+            var pluginGroups = LoadedGroups(pluginLaunch.Skipped);
+            var addonGroups = LoadedGroups(addonLaunch.Skipped);
+            foreach (var name in pluginLaunch.InitCommandPlugins) pluginGroups[name] = InitCommandGroup;
+            foreach (var name in addonLaunch.InitCommandAddons) addonGroups[name] = InitCommandGroup;
             var manifest = WindowerManifest.LoadCached(dir);
             var tree = WindowerAddonTree.Load(WindowerAddonTree.CachePath(dir));
             var entries = plugins.Where(p => !p.Hidden || p.Installed || effective.Plugins.Contains(p.Listing.Key, StringComparer.OrdinalIgnoreCase)).Select(p =>
                 {
                     var enabled = effective.Plugins.Contains(p.Listing.Key, StringComparer.OrdinalIgnoreCase);
                     return new Entry(AddonKind.Plugin, p.Listing, enabled,
-                        !p.Required && p.IsWindowerPlugin && p.Installed && (!p.Outdated && !p.NeedsNewerWindower || enabled) && !initPlugins.Contains(p.Listing.Key),
+                        !p.Required && p.IsWindowerPlugin && p.Installed && (!p.Outdated && !p.NeedsNewerWindower || enabled) && !pluginGroups.ContainsKey(p.Listing.Key),
                         p.Required ? "Required by Windower" : !p.IsWindowerPlugin ? "This DLL is not a Windower plugin" :
                         p.Outdated || p.NeedsNewerWindower ? "This plugin is incompatible with the installed Windower version" :
-                        initPlugins.Contains(p.Listing.Key) ? "Loaded by the profile's init command" : null,
-                        !p.Installed && p.InManifest);
+                        pluginGroups.GetValueOrDefault(p.Listing.Key),
+                        !p.Installed && p.InManifest,
+                        pluginGroups.GetValueOrDefault(p.Listing.Key));
                 })
                 .Concat((manifest?.Plugins ?? []).Where(p => plugins.All(found => !found.Listing.Key.Equals(p.Name, StringComparison.OrdinalIgnoreCase)))
                     .Select(p => new Entry(AddonKind.Plugin, AddonListing.Named(p.Name), false, false, "Not installed", true)))
@@ -148,9 +172,10 @@ internal sealed class AddonsPluginsPage : UserControl
                     effective.Addons.Contains(a.Listing.Key, StringComparer.OrdinalIgnoreCase)
                         && !(AutoLogin.AcceptsLicence(settings) && a.Listing.Key.Equals(AutoLogin.WindowerAddon, StringComparison.OrdinalIgnoreCase)),
                     !(AutoLogin.AcceptsLicence(settings) && a.Listing.Key.Equals(AutoLogin.WindowerAddon, StringComparison.OrdinalIgnoreCase))
-                        && !initAddons.Contains(a.Listing.Key),
+                        && !addonGroups.ContainsKey(a.Listing.Key),
                     AutoLogin.AcceptsLicence(settings) && a.Listing.Key.Equals(AutoLogin.WindowerAddon, StringComparison.OrdinalIgnoreCase)
-                        ? "Replaced by Provenance auto-login" : initAddons.Contains(a.Listing.Key) ? "Loaded by the profile's init command" : null)))
+                        ? "Replaced by Provenance auto-login" : addonGroups.GetValueOrDefault(a.Listing.Key),
+                    false, addonGroups.GetValueOrDefault(a.Listing.Key))))
                 .ToList();
             var installedAddons = addons.Select(a => a.Listing.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var offered in tree?.Addons.Where(a => !installedAddons.Contains(a.Name)) ?? [])
@@ -180,25 +205,33 @@ internal sealed class AddonsPluginsPage : UserControl
             {
                 var state = script.Addon(a.Listing.Key);
                 var replaced = acceptsLicence && a.Listing.Key.Equals(AutoLogin.AshitaAddon, StringComparison.OrdinalIgnoreCase);
-                bool enabled = state != AshitaLoad.Off && !replaced;
+                bool enabled = state == AshitaLoad.On && !replaced;
                 bool incompatible = a.NotForAshitaV4 || replaced;
                 return new Entry(AddonKind.Addon, a.Listing, enabled,
                     !readOnly && state != AshitaLoad.ByScript && (!incompatible || enabled)
                         && (enabled || AddonSwitches.Loadable(AddonKind.Addon, a.Listing.Key)),
-                    a.NotForAshitaV4 ? "Made for another Ashita version" : replaced ? "Replaced by Provenance auto-login" : null);
+                    a.NotForAshitaV4 ? "Made for another Ashita version" : replaced ? "Replaced by Provenance auto-login" :
+                        state == AshitaLoad.ByScript ? "Loaded or unloaded by the Ashita script; Provenance leaves it unchanged" : null,
+                    Group: state == AshitaLoad.ByScript ? AshitaScriptGroup : null);
             })
             .Concat(ashitaPlugins.Where(p => p.Kind == AshitaPluginKind.Plugin).Select(p => new Entry(AddonKind.Plugin,
                 p.Listing,
-                script.Plugin(p.Listing.Key) != AshitaLoad.Off,
+                script.Plugin(p.Listing.Key) == AshitaLoad.On,
                 !readOnly && script.Plugin(p.Listing.Key) != AshitaLoad.ByScript
                     && (!(p.ForOtherAshita || p.Outdated) || script.Plugin(p.Listing.Key) != AshitaLoad.Off)
                     && (script.Plugin(p.Listing.Key) != AshitaLoad.Off || AddonSwitches.Loadable(AddonKind.Plugin, p.Listing.Key)),
-                p.ForOtherAshita ? "Built for another Ashita version" : p.Outdated ? "Out of date" : null)))
+                p.ForOtherAshita ? "Built for another Ashita version" : p.Outdated ? "Out of date" :
+                    script.Plugin(p.Listing.Key) == AshitaLoad.ByScript ? "Loaded or unloaded by the Ashita script; Provenance leaves it unchanged" : null,
+                Group: script.Plugin(p.Listing.Key) == AshitaLoad.ByScript ? AshitaScriptGroup : null)))
             .ToList();
         foreach (var name in script.Addons.Where(a => entriesAshita.All(e => e.Kind != AddonKind.Addon || !e.Listing.Key.Equals(a.Name, StringComparison.OrdinalIgnoreCase))))
-            entriesAshita.Add(new(AddonKind.Addon, AddonListing.Named(name.Name), name.State != AshitaLoad.Off, !readOnly && name.State != AshitaLoad.ByScript, "Not installed"));
+            entriesAshita.Add(new(AddonKind.Addon, AddonListing.Named(name.Name), name.State == AshitaLoad.On, !readOnly && name.State != AshitaLoad.ByScript,
+                name.State == AshitaLoad.ByScript ? "Loaded or unloaded by the Ashita script; Provenance leaves it unchanged" : "Not installed",
+                Group: name.State == AshitaLoad.ByScript ? AshitaScriptGroup : null));
         foreach (var name in script.Plugins.Where(p => entriesAshita.All(e => e.Kind != AddonKind.Plugin || !e.Listing.Key.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
-            entriesAshita.Add(new(AddonKind.Plugin, AddonListing.Named(name.Name), name.State != AshitaLoad.Off, !readOnly && name.State != AshitaLoad.ByScript, "Not installed"));
+            entriesAshita.Add(new(AddonKind.Plugin, AddonListing.Named(name.Name), name.State == AshitaLoad.On, !readOnly && name.State != AshitaLoad.ByScript,
+                name.State == AshitaLoad.ByScript ? "Loaded or unloaded by the Ashita script; Provenance leaves it unchanged" : "Not installed",
+                Group: name.State == AshitaLoad.ByScript ? AshitaScriptGroup : null));
         foreach (var plugin in ashitaPlugins.Where(p => p.Kind == AshitaPluginKind.PolPlugin).Select(p => p.Listing.Key)
                      .Where(AshitaPolPlugins.IsTakeover).Distinct(StringComparer.OrdinalIgnoreCase))
             entriesAshita.Add(new(AddonKind.PolPlugin, AddonListing.Named(plugin), false, false, AshitaPolPlugins.IncompatibleReason(plugin)));
@@ -214,6 +247,21 @@ internal sealed class AddonsPluginsPage : UserControl
         return entriesAshita.ToArray();
     }
 
+    private static Dictionary<string, string> LoadedGroups(IEnumerable<string> skipped)
+    {
+        var groups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in skipped)
+        {
+            var suffix = item.LastIndexOf(" (", StringComparison.Ordinal);
+            if (suffix <= 0 || !item.EndsWith(')')) continue;
+            var name = item[..suffix];
+            var reason = item[(suffix + 2)..^1];
+            if (!reason.StartsWith("already loaded by ", StringComparison.Ordinal)) continue;
+            groups[name] = reason.EndsWith("init.txt", StringComparison.OrdinalIgnoreCase) ? InitTxtGroup : InitCommandGroup;
+        }
+        return groups;
+    }
+
     private void Render()
     {
         if (!IsLoaded) return;
@@ -225,13 +273,53 @@ internal sealed class AddonsPluginsPage : UserControl
         };
         var words = _search.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         _rows.Children.Clear();
-        foreach (var entry in _entries.Where(e => e.Kind == category)
+        _sectionExpanders.Clear();
+        var visible = _entries.Where(e => e.Kind == category)
                      .Where(e => words.All(w => e.Listing.Name.Contains(w, StringComparison.OrdinalIgnoreCase)
                          || e.Listing.Key.Contains(w, StringComparison.OrdinalIgnoreCase)
                          || e.Listing.Author?.Contains(w, StringComparison.OrdinalIgnoreCase) == true
                          || e.Listing.Description?.Contains(w, StringComparison.OrdinalIgnoreCase) == true))
-                     .OrderBy(e => e.Listing.Name, StringComparer.OrdinalIgnoreCase))
+                     .OrderBy(e => e.Listing.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var entry in visible.Where(e => e.Group is null))
+            _rows.Children.Add(BuildEntryRow(entry));
+        foreach (var group in visible.Where(e => e.Group is not null).GroupBy(e => e.Group!, StringComparer.Ordinal))
         {
+            var expander = new Expander
+            {
+                Header = $"{group.Key} ({group.Count()})",
+                IsExpanded = !_settings.Current.AddonSectionsFolded,
+                Content = new StackPanel { Spacing = 8 },
+            };
+            var groupRows = (StackPanel)expander.Content;
+            groupRows.Children.Add(new TextBlock { Text = GroupHelp(group.Key), TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            foreach (var entry in group) groupRows.Children.Add(BuildEntryRow(entry));
+            expander.Expanding += (_, _) => SetSectionsExpanded(true);
+            expander.Collapsed += (_, _) => SetSectionsExpanded(false);
+            _sectionExpanders.Add(expander);
+            _rows.Children.Add(expander);
+        }
+    }
+
+    private void SetSectionsExpanded(bool expanded)
+    {
+        if (_syncingSections) return;
+        _settings.SaveChange(settings => settings.AddonSectionsFolded = !expanded);
+        _syncingSections = true;
+        foreach (var expander in _sectionExpanders)
+            if (expander.IsExpanded != expanded) expander.IsExpanded = expanded;
+        _syncingSections = false;
+    }
+
+    private static string GroupHelp(string group) => group switch
+    {
+        InitTxtGroup => "Windower's scripts\\init.txt loads these itself, or runs a script that does, so they load regardless of this list. Remove the loading line from that script to control them here.",
+        InitCommandGroup => "This profile's init command loads these itself, so they load regardless of this list.",
+        AshitaScriptGroup => "The Ashita script controls these. Provenance leaves their state unchanged because it can't safely manage them.",
+        _ => "",
+    };
+
+    private UIElement BuildEntryRow(Entry entry)
+    {
             var row = new StackPanel { Spacing = 3, Margin = new Thickness(0, 0, 0, 4) };
             var title = entry.Listing.Version is { Length: > 0 } version ? $"{entry.Listing.Name}  {version}" : entry.Listing.Name;
             var toggle = new ToggleSwitch { Header = title, IsOn = entry.Enabled, IsEnabled = entry.CanChange };
@@ -276,8 +364,7 @@ internal sealed class AddonsPluginsPage : UserControl
                 install.Click += async (_, _) => await InstallAsync(entry);
                 row.Children.Add(install);
             }
-            _rows.Children.Add(row);
-        }
+        return row;
     }
 
     private async Task OpenDocsAsync(string name, AddonDocs docs)

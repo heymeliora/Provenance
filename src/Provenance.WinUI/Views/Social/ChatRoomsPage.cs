@@ -1,10 +1,15 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Provenance.Common.Hook;
 using Provenance.Common.PolFormat;
+using Provenance.Common.Settings;
 using Provenance.Common.Social;
 using Provenance.WinUI.Views.Dialogs;
+using Provenance.WinUI.Controls;
 using Serilog;
 
 namespace Provenance.WinUI.Views.Social;
@@ -14,14 +19,17 @@ internal sealed class ChatRoomsPage : UserControl
     private sealed record ZoneRow(ChatZone Zone, string Label);
     private sealed record RoomRow(ChatRoomEntry Room, string Label);
     private sealed record MemberRow(ChatMember Member, string Label);
-    private sealed record LineRow(long Seq, string Text);
+    private sealed record LineRow(long Seq, ChatLine Line, string Text, ImageSource? Emote);
     private sealed record CategoryRow(int Code, string Label);
     private sealed record NewRoomForm(int Zone, string Name, int Occupancy, string? Password, int Members, int Purpose, int Language);
 
     private readonly Func<string, string, bool> _savePassword;
     private readonly Action _dropPassword;
+    private readonly SettingsService _settings;
+    private readonly ViewerResources _viewer;
     private readonly StackPanel _form = new() { Spacing = 10, Padding = new Thickness(16) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly DispatcherTimer _sendTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly ComboBox _zones = new() { Header = "Zone", MinWidth = 250 };
     private readonly ListView _rooms = new() { Height = 280, DisplayMemberPath = "Label" };
     private readonly TextBlock _roomStatus = new() { TextWrapping = TextWrapping.Wrap };
@@ -29,22 +37,26 @@ internal sealed class ChatRoomsPage : UserControl
     private readonly StackPanel _room = new() { Spacing = 8, Visibility = Visibility.Collapsed };
     private readonly TextBlock _roomTitle = new() { FontSize = 20 };
     private readonly TextBlock _roomCount = new();
-    private readonly ListView _members = new() { Height = 110, DisplayMemberPath = "Label" };
-    private readonly ListView _lines = new() { Height = 260, DisplayMemberPath = "Text" };
-    private readonly TextBox _compose = new() { Header = "Message" };
+    private readonly ListView _members = new() { Height = 150, DisplayMemberPath = "Label" };
+    private readonly ListView _lines = new() { Height = 340 };
+    private readonly TextBox _compose = new() { Header = "Message", MaxLength = ChatRoomFiles.MaxTextLength };
+    private readonly ComboBox _colour = new() { Header = "Text colour", Width = 128 };
+    private readonly ComboBox _emote = new() { Header = "Emoticon", Width = 128 };
     private readonly Button _send = new() { Content = "Send" };
     private readonly Button _leave = new() { Content = "Leave room" };
-    private readonly Button _kick = new() { Content = "Kick member" };
-    private readonly Button _designate = new() { Content = "Make room master" };
-    private readonly Button _roomSettings = new() { Content = "Room password" };
-    private readonly Button _refresh = new() { Content = "Refresh rooms" };
-    private readonly Button _previous = new() { Content = "Previous page" };
-    private readonly Button _next = new() { Content = "Next page" };
+    private readonly AppBarButton _kick = new() { Label = "Kick member", Icon = new SymbolIcon(Symbol.Remove) };
+    private readonly AppBarButton _designate = new() { Label = "Make room master", Icon = new SymbolIcon(Symbol.People) };
+    private readonly AppBarButton _roomSettings = new() { Label = "Room password", Icon = new SymbolIcon(Symbol.Setting) };
+    private readonly AppBarButton _refresh = new() { Label = "Refresh rooms", Icon = new SymbolIcon(Symbol.Refresh) };
+    private readonly AppBarButton _previous = new() { Label = "Previous page", Icon = new SymbolIcon(Symbol.Previous) };
+    private readonly AppBarButton _next = new() { Label = "Next page", Icon = new SymbolIcon(Symbol.Next) };
     private readonly Button _join = new() { Content = "Join selected room" };
     private readonly Button _create = new() { Content = "Create room" };
     private int? _pid;
     private bool _gameRunning;
+    private bool _handleSwitching;
     private string? _zonesToken, _roomsToken, _joinToken, _sendToken;
+    private readonly ChatSendGate _sendGate = new(HookLimits.ChatLine);
     private string _roomIrc = "", _title = "", _lastNick = "";
     private string? _masterToken;
     private string _masterAction = "";
@@ -58,11 +70,34 @@ internal sealed class ChatRoomsPage : UserControl
     private IReadOnlyList<ChatCategory> _categories = [];
     private bool _closed;
 
-    internal ChatRoomsPage(Func<string, string, bool> savePassword, Action dropPassword)
+    internal ChatRoomsPage(SettingsService settings, Func<string, string, bool> savePassword, Action dropPassword)
     {
+        _settings = settings;
+        _viewer = new ViewerResources(settings);
         _savePassword = savePassword;
         _dropPassword = dropPassword;
-        Content = new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        FluentSurface.Accent(_join);
+        FluentSurface.Accent(_create);
+        FluentSurface.Accent(_send);
+        _sendTimer.Tick += (_, _) => SettleSend(null, null);
+        _lines.ItemTemplate = (DataTemplate)XamlReader.Load("""
+            <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Grid ColumnSpacing="8" Padding="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Image Grid.Column="1" Source="{Binding Emote}" Width="24" Height="24" />
+                </Grid>
+            </DataTemplate>
+            """);
+        _colour.ItemsSource = new[] { "No colour" }.Concat(Enumerable.Range(0, ChatLook.Colours).Select(ChatLook.ColourName)).ToArray();
+        _colour.SelectedIndex = 0;
+        _emote.ItemsSource = new[] { "No emoticon" }.Concat(Enumerable.Range(1, ChatLook.Emotes).Select(index => $"Emoticon {index:00}")).ToArray();
+        _emote.SelectedIndex = 0;
+        Content = FluentSurface.Card(new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         _form.Children.Add(new TextBlock
         {
             Text = "Browse PlayOnline chat rooms, create a room, or join an existing room while FINAL FANTASY XI is closed.",
@@ -73,37 +108,111 @@ internal sealed class ChatRoomsPage : UserControl
         _form.Children.Add(_room);
 
         _lobby.Children.Add(_zones);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        actions.Children.Add(_refresh);
-        actions.Children.Add(_previous);
-        actions.Children.Add(_next);
-        actions.Children.Add(_join);
-        actions.Children.Add(_create);
-        _lobby.Children.Add(actions);
+        var paging = new CommandBar { IsDynamicOverflowEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
+        paging.PrimaryCommands.Add(_refresh);
+        paging.PrimaryCommands.Add(_previous);
+        paging.PrimaryCommands.Add(_next);
+        _lobby.Children.Add(paging);
+        var roomActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        roomActions.Children.Add(_join);
+        roomActions.Children.Add(_create);
+        void AdaptActionRow(StackPanel actions, double breakpoint)
+        {
+            actions.SizeChanged += (_, args) =>
+            {
+                var horizontal = args.NewSize.Width >= breakpoint;
+                actions.Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical;
+                actions.Spacing = horizontal ? 8 : 4;
+            };
+        }
+        AdaptActionRow(roomActions, 520);
+        _lobby.Children.Add(roomActions);
         _lobby.Children.Add(_roomStatus);
         _lobby.Children.Add(_rooms);
 
-        _room.Children.Add(_roomTitle);
-        _room.Children.Add(_roomCount);
-        _room.Children.Add(new TextBlock { Text = "Members" });
-        _room.Children.Add(_members);
-        var masterActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        masterActions.Children.Add(_kick);
-        masterActions.Children.Add(_designate);
-        masterActions.Children.Add(_roomSettings);
-        _room.Children.Add(masterActions);
-        _room.Children.Add(new TextBlock { Text = "Chat" });
-        _room.Children.Add(_lines);
-        var compose = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        _compose.Width = 420;
+        var roomHeader = new StackPanel { Spacing = 3 };
+        roomHeader.Children.Add(_roomTitle);
+        roomHeader.Children.Add(_roomCount);
+        var memberPanel = new StackPanel { Spacing = 8 };
+        memberPanel.Children.Add(new TextBlock { Text = "Members", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        memberPanel.Children.Add(_members);
+        var masterActions = new CommandBar { IsDynamicOverflowEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
+        masterActions.PrimaryCommands.Add(_kick);
+        masterActions.PrimaryCommands.Add(_designate);
+        masterActions.PrimaryCommands.Add(_roomSettings);
+        memberPanel.Children.Add(masterActions);
+        var compose = new Grid { ColumnSpacing = 8, RowSpacing = 6 };
+        compose.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        compose.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        compose.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        compose.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         compose.Children.Add(_compose);
+        Grid.SetColumn(_send, 1);
         compose.Children.Add(_send);
-        compose.Children.Add(_leave);
-        _room.Children.Add(compose);
+        var composeOptions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        composeOptions.Children.Add(_colour);
+        composeOptions.Children.Add(_emote);
+        composeOptions.Children.Add(_leave);
+        AdaptActionRow(composeOptions, 520);
+        Grid.SetRow(composeOptions, 1);
+        Grid.SetColumnSpan(composeOptions, 2);
+        compose.Children.Add(composeOptions);
+        var chatPanel = new Grid { RowSpacing = 8 };
+        chatPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        chatPanel.RowDefinitions.Add(new RowDefinition());
+        chatPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        chatPanel.Children.Add(new TextBlock { Text = "Chat", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        Grid.SetRow(_lines, 1);
+        chatPanel.Children.Add(_lines);
+        Grid.SetRow(compose, 2);
+        chatPanel.Children.Add(compose);
+        var roomWorkspace = new Grid { RowSpacing = 12, ColumnSpacing = 12, MinHeight = 520 };
+        var workspace = FluentSurface.Card(roomWorkspace);
+        roomWorkspace.Children.Add(roomHeader);
+        Grid.SetColumnSpan(roomHeader, 2);
+        roomWorkspace.Children.Add(memberPanel);
+        Grid.SetRow(memberPanel, 1);
+        roomWorkspace.Children.Add(chatPanel);
+        Grid.SetRow(chatPanel, 1);
+        Grid.SetColumn(chatPanel, 1);
+        bool? roomLayoutWide = null;
+        void SetRoomLayout(double width)
+        {
+            var wide = width >= 850;
+            if (roomLayoutWide == wide) return;
+            roomLayoutWide = wide;
+            roomWorkspace.ColumnDefinitions.Clear();
+            roomWorkspace.RowDefinitions.Clear();
+            if (wide)
+            {
+                roomWorkspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
+                roomWorkspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                roomWorkspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                roomWorkspace.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                Grid.SetColumn(memberPanel, 0);
+                Grid.SetColumn(chatPanel, 1);
+            }
+            else
+            {
+                roomWorkspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                roomWorkspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                roomWorkspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                roomWorkspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(roomHeader, 0);
+                Grid.SetColumn(memberPanel, 0);
+                Grid.SetRow(memberPanel, 1);
+                Grid.SetColumn(chatPanel, 0);
+                Grid.SetRow(chatPanel, 2);
+            }
+        }
+        roomWorkspace.SizeChanged += (_, args) => SetRoomLayout(args.NewSize.Width);
+        SetRoomLayout(ActualWidth);
+        _room.Children.Add(workspace);
 
         _zones.SelectionChanged += (_, _) => RequestRooms(0);
         _rooms.SelectionChanged += (_, _) => RefreshActions();
         _members.SelectionChanged += (_, _) => RefreshActions();
+        _compose.TextChanged += (_, _) => RefreshActions();
         _refresh.Click += (_, _) =>
         {
             if (_zoneData.Count == 0 && _pid is { } pid) { _zoneScanAttempted = false; StartZones(pid); }
@@ -132,6 +241,8 @@ internal sealed class ChatRoomsPage : UserControl
         AutomationProperties.SetName(_rooms, "Chat rooms");
         AutomationProperties.SetName(_lines, "Chat messages");
         AutomationProperties.SetName(_members, "Chat room members");
+        AutomationProperties.SetName(_colour, "Chat message text colour");
+        AutomationProperties.SetName(_emote, "Chat message emoticon");
         RefreshActions();
     }
 
@@ -147,7 +258,11 @@ internal sealed class ChatRoomsPage : UserControl
         }
         bool wasGameRunning = _gameRunning;
         _gameRunning = gameRunning;
+        _handleSwitching = snapshot is { HandleJob.State: "working", HandleOp: "switch" };
+        if (pid is null) _handleSwitching = false;
         if (wasGameRunning && !gameRunning) _status.Text = "";
+        if (_handleSwitching) _status.Text = "Wait for the handle switch to finish.";
+        else if (_status.Text == "Wait for the handle switch to finish.") _status.Text = "";
         if (pid is null || snapshot is null)
         {
             _status.Text = "Log in to PlayOnline to browse chat rooms.";
@@ -199,6 +314,9 @@ internal sealed class ChatRoomsPage : UserControl
         _roomIrc = "";
         _title = "";
         _seenSeq = 0;
+        _sendGate.Reset();
+        _sendTimer.Stop();
+        _colour.SelectedIndex = _emote.SelectedIndex = 0;
         _rooms.ItemsSource = null;
         _zones.ItemsSource = null;
         _lines.ItemsSource = null;
@@ -347,21 +465,7 @@ internal sealed class ChatRoomsPage : UserControl
         var lines = (_lines.ItemsSource as IEnumerable<LineRow>)?.ToList() ?? [];
         foreach (var line in file.Lines.Where(l => l.Seq > _seenSeq).OrderBy(l => l.Seq))
         {
-            var name = PolCharacters.Keep(line.Name, newlines: false);
-            var text = PolCharacters.Keep(line.Text, newlines: true);
-            var shown = line.Kind switch
-            {
-                "say" => $"{name}> {text}",
-                "entered" => $"{name} entered the room.",
-                "left" => $"{name} left the room.",
-                "away" => $"{name} is away. {text}",
-                "back" => $"{name} is back.",
-                "master" => $"{name} is now room master.",
-                "kicked" => $"{name} was kicked by the room master.",
-                "whisper" => $"Whisper from {name}: {text}",
-                _ => $"{name}> {text}",
-            };
-            lines.Add(new(line.Seq, shown));
+            lines.Add(MakeLine(line));
             _seenSeq = line.Seq;
         }
         if (lines.Count > 500) lines.RemoveRange(0, lines.Count - 500);
@@ -369,30 +473,70 @@ internal sealed class ChatRoomsPage : UserControl
         if (_lines.Items.Count > 0) _lines.ScrollIntoView(_lines.Items[^1]);
     }
 
+    internal void RefreshTimestamps()
+    {
+        if (_lines.ItemsSource is not IEnumerable<LineRow> rows) return;
+        _lines.ItemsSource = rows.Select(row => MakeLine(row.Line)).ToArray();
+        if (_lines.Items.Count > 0) _lines.ScrollIntoView(_lines.Items[^1]);
+    }
+
+    private LineRow MakeLine(ChatLine line)
+    {
+        var name = PolCharacters.Keep(line.Me ? line.Name : _viewer.Filtered(line.Name), newlines: false);
+        var text = PolCharacters.Keep(line.Me ? line.Text : _viewer.Filtered(line.Text), newlines: true);
+        var shown = line.Kind switch
+        {
+            "say" => $"{name}> {text}",
+            "entered" => $"{name} entered the room.",
+            "left" => $"{name} left the room.",
+            "away" => $"{name} is away. {text}",
+            "back" => $"{name} is back.",
+            "master" => $"{name} is now room master.",
+            "kicked" => $"{name} was kicked by the room master.",
+            "whisper" => $"Whisper from {name}: {text}",
+            _ => $"{name}> {text}",
+        };
+        if (_settings.Current.ShowTimestamps) shown = $"{line.When:HH:mm}  {shown}";
+        ImageSource? emoteImage = null;
+        if (line.Kind == "say" && ChatLook.Emote(line.Emote) is > 0 and var emote)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "icons", $"chat_face-{emote:00}.svg");
+            if (File.Exists(path)) emoteImage = new SvgImageSource { UriSource = new Uri($"ms-appx:///Assets/icons/chat_face-{emote:00}.svg") };
+        }
+        return new LineRow(line.Seq, line, shown, emoteImage);
+    }
+
     private void ApplySend(ChatRoomsSnapshot chat)
     {
-        if (_sendToken is null || chat.SendJob.Token != _sendToken || chat.SendJob.State is "" or "working") return;
-        if (chat.SendJob.State == "sent" || chat.SendJob.State.StartsWith("sent:", StringComparison.Ordinal)) _status.Text = "";
-        else if (HookJob.IsFailed(chat.SendJob.State)) _status.Text = HookFailures.ChatCommError;
-        else return;
+        SettleSend(chat.SendJob.Token, chat.SendJob.State);
+    }
+
+    private void SettleSend(string? hookToken, string? hookState)
+    {
+        if (_sendGate.Settle(hookToken, hookState, DateTime.UtcNow) is not { } result) return;
         _sendToken = null;
+        _sendTimer.Stop();
+        _status.Text = result.State == "sent" || result.State.StartsWith("sent:", StringComparison.Ordinal)
+            ? "" : HookFailures.ForChatLine(result.State) ?? HookFailures.ChatCommError;
+        if (result.State == "failed:too long" && _compose.Text.Length == 0) _compose.Text = result.Text;
         RefreshActions();
     }
 
     private async Task MasterMemberAsync(ChatRoomFiles.MasterOp op)
     {
-        if (!_isMaster || _pid is not { } pid || _members.SelectedItem is not MemberRow row || row.Member.Me || _masterToken is not null) return;
+        if (!_isMaster || _gameRunning || _handleSwitching || _pid is not { } pid || _members.SelectedItem is not MemberRow row || row.Member.Me || _masterToken is not null) return;
         var verb = op == ChatRoomFiles.MasterOp.Kick ? "Kick" : "Designate";
         var prompt = op == ChatRoomFiles.MasterOp.Kick
             ? $"Kick {row.Member.Name} from this chat room?"
             : $"Designate {row.Member.Name} as the new room master?";
         if (!await MessageDialog.ConfirmAsync(XamlRoot, $"{verb} member", prompt, verb, safeDefault: true)) return;
+        if (!_isMaster || _gameRunning || _handleSwitching || _pid != pid || _masterToken is not null) return;
         await StartMasterAsync(op, row.Member.Key, false, null);
     }
 
     private async Task ChangeRoomPasswordAsync()
     {
-        if (!_isMaster || _pid is null || _masterToken is not null) return;
+        if (!_isMaster || _gameRunning || _handleSwitching || _pid is null || _masterToken is not null) return;
         var remove = _roomLocked;
         string? password = null;
         if (remove)
@@ -408,12 +552,13 @@ internal sealed class ChatRoomsPage : UserControl
             if (again != password) { _status.Text = ChatRoomFiles.ConfirmMismatch; return; }
             if (!await MessageDialog.ConfirmAsync(XamlRoot, "Update room settings", "Update this room's password?", "Update", safeDefault: true)) return;
         }
+        if (_gameRunning || _handleSwitching) return;
         await StartMasterAsync(ChatRoomFiles.MasterOp.Password, 0, password is not null, password);
     }
 
     private Task StartMasterAsync(ChatRoomFiles.MasterOp op, int key, bool hasPassword, string? password)
     {
-        if (_pid is not { } pid) return Task.CompletedTask;
+        if (!_isMaster || _gameRunning || _handleSwitching || _pid is not { } pid || _masterToken is not null) return Task.CompletedTask;
         var token = HookFiles.NewToken();
         if (password is { Length: > 0 } && !_savePassword(token, password))
         {
@@ -471,14 +616,15 @@ internal sealed class ChatRoomsPage : UserControl
 
     private async Task JoinSelectedAsync()
     {
-        if (_pid is not { } pid || _rooms.SelectedItem is not RoomRow room || _gameRunning) return;
+        if (_pid is not { } pid || _rooms.SelectedItem is not RoomRow room || _gameRunning || _handleSwitching) return;
         var nick = await AskChatNameAsync(_lastNick.Length > 0 ? _lastNick : "");
-        if (nick is null) return;
+        if (nick is null || _gameRunning || _handleSwitching || _pid != pid) return;
         var token = HookFiles.NewToken();
         if (room.Room.Locked)
         {
             var password = await AskPasswordAsync("Enter room password", "Enter password.", ChatRoomFiles.MaxPasswordLength, ChatRoomFiles.PasswordProblem);
             if (password is null) return;
+            if (_gameRunning || _handleSwitching || _pid != pid) return;
             if (!_savePassword(token, password)) { _status.Text = HookFailures.ChatCommError; return; }
         }
         BeginJoin(token, nick, room.Room.Locked, room.Room.Irc, room.Room.Name, false,
@@ -487,10 +633,11 @@ internal sealed class ChatRoomsPage : UserControl
 
     private async Task CreateAsync()
     {
-        if (_pid is not { } pid || _zones.SelectedItem is not ZoneRow zone || _gameRunning) return;
+        if (_pid is not { } pid || _zones.SelectedItem is not ZoneRow zone || _gameRunning || _handleSwitching) return;
         if (await AskCreateRoomAsync(zone.Zone.Code) is not { } form) return;
+        if (_gameRunning || _handleSwitching || _pid != pid) return;
         var nick = await AskChatNameAsync(_lastNick.Length > 0 ? _lastNick : "");
-        if (nick is null) return;
+        if (nick is null || _gameRunning || _handleSwitching || _pid != pid) return;
         var token = HookFiles.NewToken();
         var locked = form.Password is { Length: > 0 };
         if (locked && !_savePassword(token, form.Password!)) { _status.Text = HookFailures.ChatCommError; return; }
@@ -614,7 +761,7 @@ internal sealed class ChatRoomsPage : UserControl
 
     private void Send()
     {
-        if (_pid is not { } pid || _gameRunning || _roomIrc.Length == 0 || _sendToken is not null) return;
+        if (_pid is not { } pid || _gameRunning || _handleSwitching || _roomIrc.Length == 0 || _sendToken is not null) return;
         var text = PolCharacters.Keep(_compose.Text.Trim().Replace('\r', ' ').Replace('\n', ' '), newlines: false).Trim();
         if (text.Length == 0) return;
         if (ShiftJis.ByteCount(text) > ChatRoomFiles.MaxTextBytes(_roomIrc, _lastNick))
@@ -623,13 +770,19 @@ internal sealed class ChatRoomsPage : UserControl
             return;
         }
         _sendToken = HookFiles.NewToken();
-        if (!ChatRoomFiles.Send(pid, _sendToken, text))
+        var colour = _colour.SelectedIndex - 1;
+        var emote = _emote.SelectedIndex;
+        if (!ChatRoomFiles.Send(pid, _sendToken, text, colour, emote))
         {
             _sendToken = null;
             _status.Text = HookFailures.ChatCommError;
             return;
         }
+        _sendGate.Sent(_sendToken, _compose.Text, DateTime.UtcNow);
+        _sendTimer.Start();
         _compose.Text = "";
+        _colour.SelectedIndex = 0;
+        _emote.SelectedIndex = 0;
         _status.Text = "Sending…";
         RefreshActions();
     }
@@ -661,6 +814,8 @@ internal sealed class ChatRoomsPage : UserControl
         _roomIrc = "";
         _joinToken = null;
         _sendToken = null;
+        _sendGate.Reset();
+        _sendTimer.Stop();
         _creating = false;
         _seenSeq = 0;
         _lines.ItemsSource = null;
@@ -678,14 +833,16 @@ internal sealed class ChatRoomsPage : UserControl
         _refresh.IsEnabled = canBrowse;
         _previous.IsEnabled = canBrowse && _offset > 0;
         _next.IsEnabled = canBrowse && _offset + ChatRoomFiles.PageSize < _total;
-        _join.IsEnabled = canBrowse && _rooms.SelectedItem is RoomRow;
-        _create.IsEnabled = loggedIn && lobby && _zoneData.Count > 0 && _joinToken is null;
+        _join.IsEnabled = canBrowse && !_handleSwitching && _rooms.SelectedItem is RoomRow;
+        _create.IsEnabled = loggedIn && !_handleSwitching && lobby && _zoneData.Count > 0 && _joinToken is null;
         _zones.IsEnabled = loggedIn && lobby && _roomsToken is null && _joinToken is null;
-        _send.IsEnabled = _roomIrc.Length > 0 && _sendToken is null && !_gameRunning;
-        _compose.IsEnabled = _send.IsEnabled;
+        var canCompose = _roomIrc.Length > 0 && _sendToken is null && !_gameRunning && !_handleSwitching;
+        _compose.IsEnabled = canCompose;
+        _colour.IsEnabled = _emote.IsEnabled = canCompose;
+        _send.IsEnabled = canCompose && _compose.Text.Trim().Length > 0;
         _leave.IsEnabled = _roomIrc.Length > 0 || _joinToken is not null;
-        _kick.IsEnabled = _isMaster && _members.SelectedItem is MemberRow { Member.Me: false } && _masterToken is null;
+        _kick.IsEnabled = _isMaster && _members.SelectedItem is MemberRow { Member.Me: false } && _masterToken is null && !_gameRunning && !_handleSwitching;
         _designate.IsEnabled = _kick.IsEnabled;
-        _roomSettings.IsEnabled = _isMaster && _masterToken is null;
+        _roomSettings.IsEnabled = _isMaster && _masterToken is null && !_gameRunning && !_handleSwitching;
     }
 }

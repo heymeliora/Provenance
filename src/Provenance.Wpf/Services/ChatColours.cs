@@ -1,4 +1,5 @@
 #pragma warning disable RS0030
+using System.Windows;
 using System.Windows.Media;
 
 namespace Provenance.Wpf.Services;

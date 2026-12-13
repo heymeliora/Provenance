@@ -1,12 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using Provenance.Common;
 using Provenance.Common.IO;
 using Provenance.Common.Security;
 using Serilog;
 
 namespace Provenance.Common.Credentials;
 
-// the key is used as DPAPI entropy, so a non-admin program only ever gets ciphertext
+// DPAPI uses this key as additional entropy; AppPaths selects the app variant's runtime storage.
 public static class CredentialKey
 {
     public const int Length = 32;
@@ -21,7 +22,7 @@ public static class CredentialKey
     [AllowNull]
     public static string FilePath
     {
-        get => _filePath ??= ProtectedFolders.PathFor(FileName);
+        get => _filePath ??= AppPaths.RuntimePath(FileName);
         internal set
         {
             lock (InUseGate)

@@ -1,7 +1,6 @@
 using System.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Provenance.Common;
 using Provenance.WinUI.Services;
 
 namespace Provenance.WinUI.Views.Dialogs;
@@ -20,7 +19,7 @@ internal static class MessageDialog
             dialog.SecondaryButtonClick += (_, args) =>
             {
                 args.Cancel = true;
-                var dir = AppPaths.Logs;
+                var dir = App.LogsFolder;
                 if (Directory.Exists(dir)) Explorer.ShowFolder(dir);
             };
         }
@@ -33,6 +32,20 @@ internal static class MessageDialog
     {
         var dialog = CreateConfirmation(root, title, Body(body), ok, safeDefault, cancel);
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    internal static async Task<ContentDialogResult> ConfirmAppDataRetryAsync(XamlRoot root, string body)
+    {
+        var dialog = CreateConfirmation(root, "Provenance can't access its app data", Body(body),
+            "Try again", safeDefault: true, cancel: "Close");
+        dialog.SecondaryButtonText = "Open logs";
+        dialog.SecondaryButtonClick += (_, args) =>
+        {
+            args.Cancel = true;
+            var dir = App.LogsFolder;
+            if (Directory.Exists(dir)) Explorer.ShowFolder(dir);
+        };
+        return await dialog.ShowAsync();
     }
 
     internal static async Task<int?> ChooseAsync(

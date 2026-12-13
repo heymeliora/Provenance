@@ -33,7 +33,7 @@ public sealed class LaunchArgs
         AfterUpdate = Has(AfterUpdateSwitch);
         ShiftHeld = Has(ShiftHeldSwitch);
         UpdateHeld = Has(UpdateHeldSwitch);
-        Play = CommandLine.Parse(args, out var problem, [NoAutoLoginSwitch, ShiftHeldSwitch, AfterUpdateSwitch, UpdateHeldSwitch, RestartSwitch]);
+        Play = CommandLine.Parse(args, out var problem, new[] { NoAutoLoginSwitch, ShiftHeldSwitch, AfterUpdateSwitch, UpdateHeldSwitch, RestartSwitch });
         Problem = problem;
         int at = Array.FindIndex(args, a => a.Equals(RestartSwitch, StringComparison.OrdinalIgnoreCase));
         if (at >= 0)

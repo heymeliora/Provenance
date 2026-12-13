@@ -10,22 +10,30 @@ using Provenance.Common.Security;
 using Provenance.Common.Settings;
 using Provenance.WinUI.Views.Dialogs;
 using Provenance.WinUI.Services;
+using Provenance.WinUI.Controls;
 
 namespace Provenance.WinUI.Views.Settings;
 
 internal sealed class GeneralPage : UserControl
 {
     private static readonly string[] FeedRegions = ["auto", "na", "eu", "jp"];
-    private readonly StackPanel _form = new() { Spacing = 12, Margin = new Thickness(0, 0, 16, 16) };
+    private readonly StackPanel _form = new() { Spacing = 14, Padding = new Thickness(12), MaxWidth = 960, HorizontalAlignment = HorizontalAlignment.Center };
+    private StackPanel? _section;
+    private readonly TextBlock _logsStatus = new() { TextWrapping = TextWrapping.Wrap };
 
     internal GeneralPage(SettingsService settings, Func<Task> reloadFeeds, Func<Task> repair, Func<Task> install)
     {
-        Content = new ScrollViewer { Content = _form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = new ScrollViewer
+        {
+            Content = _form,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
 
         var region = settings.DetectedRegion;
         var viewer = region is { } r ? PolPaths.TryGetInstallFolder(r, GameProduct.Viewer) : null;
         var game = region is { } gameRegion ? PolPaths.TryGetInstallFolder(gameRegion, GameProduct.Game) : null;
-        AddText("Installation");
+        AddSection("Installation");
         AddText(region switch
         {
             PolRegion.UnitedStates => "North America",
@@ -36,13 +44,27 @@ internal sealed class GeneralPage : UserControl
         AddFolder("PlayOnline Viewer folder", viewer);
         AddFolder("FINAL FANTASY XI folder", game);
         AddFolder("Logs folder", AppPaths.Logs);
+        var openLogs = new Button { Content = "Open logs folder" };
+        openLogs.Click += (_, _) =>
+        {
+            try
+            {
+                if (!Directory.Exists(AppPaths.Logs)) { _logsStatus.Text = $"There's no logs folder at {AppPaths.Logs}."; return; }
+                Explorer.ShowFolder(AppPaths.Logs);
+                _logsStatus.Text = "";
+            }
+            catch { _logsStatus.Text = "Windows couldn't open the logs folder."; }
+        };
+        Add(openLogs);
+        Add(_logsStatus);
         var repairFiles = new Button { Content = "Repair game files" };
         repairFiles.Click += async (_, _) => await repair();
-        _form.Children.Add(repairFiles);
+        Add(repairFiles);
         var installGame = new Button { Content = "Install FINAL FANTASY XI" };
         installGame.Click += async (_, _) => await install();
-        _form.Children.Add(installGame);
+        Add(installGame);
 
+        AddSection("News and region");
         var feed = new ComboBox
         {
             Header = "News region",
@@ -55,15 +77,16 @@ internal sealed class GeneralPage : UserControl
             settings.SaveChange(s => s.FeedRegion = FeedRegions[feed.SelectedIndex]);
             await reloadFeeds();
         };
-        _form.Children.Add(feed);
+        Add(feed);
 
         AddToggle("Show timestamps", settings.Current.ShowTimestamps, value => settings.SaveChange(s => s.ShowTimestamps = value));
 
+        AddSection("Windower and Ashita");
         var setup = new Button { Content = "Windower and Ashita setup" };
         setup.Click += async (_, _) => await SetupDialog.ShowAsync(XamlRoot, settings);
-        _form.Children.Add(setup);
+        Add(setup);
 
-        AddText("App behaviour");
+        AddSection("App behaviour");
         var disconnectChoices = PolOptions.AutoDisconnectChoices;
         var autoDisconnect = new ComboBox
         {
@@ -80,7 +103,7 @@ internal sealed class GeneralPage : UserControl
                 s.ChatLanguageFilter ??= PolOptions.ChatFilter(s);
             });
         };
-        _form.Children.Add(autoDisconnect);
+        Add(autoDisconnect);
         AddText("After this time, the game disconnects automatically. The change applies to every profile immediately.");
         AddToggle("Chat language filter", PolOptions.ChatFilter(settings.Current), value => settings.SaveChange(s =>
         {
@@ -95,12 +118,28 @@ internal sealed class GeneralPage : UserControl
         AddToggle("Keep me logged in to PlayOnline in the tray when I close the window", settings.Current.KeepSignedInInTray,
             value => settings.SaveChange(s => s.KeepSignedInInTray = value));
 
+        AddSection("About Provenance");
         var version = typeof(GeneralPage).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
             .InformationalVersion.Split('+')[0] ?? "dev";
         AddText($"Version {version}");
     }
 
-    private void AddText(string text) => _form.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+    private void AddText(string text) => Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+
+    private void AddSection(string text)
+    {
+        var section = new StackPanel { Spacing = 12 };
+        section.Children.Add(new TextBlock
+        {
+            Text = text,
+            Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"],
+            Margin = new Thickness(0, 0, 0, 2),
+        });
+        _form.Children.Add(FluentSurface.Card(section));
+        _section = section;
+    }
+
+    private void Add(UIElement element) => (_section ?? _form).Children.Add(element);
 
     private void AddFolder(string label, string? folder)
     {
@@ -108,7 +147,7 @@ internal sealed class GeneralPage : UserControl
         if (folder is null || !Directory.Exists(folder)) return;
         var open = new Button { Content = $"Open {label}" };
         open.Click += (_, _) => Explorer.ShowFolder(folder);
-        _form.Children.Add(open);
+        Add(open);
     }
 
     private void AddToggle(string label, bool initial, Action<bool> save)
@@ -119,6 +158,6 @@ internal sealed class GeneralPage : UserControl
             IsOn = initial,
         };
         toggle.Toggled += (_, _) => save(toggle.IsOn);
-        _form.Children.Add(toggle);
+        Add(toggle);
     }
 }

@@ -1,6 +1,7 @@
 using System.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Provenance.Common;
 using Provenance.Common.Install;
 using Provenance.Common.Mirror;
 using Provenance.Common.Patcher;
@@ -110,7 +111,7 @@ internal static class RepairDialog
                     new InlineProgress<PatchProgress>(progress => Report(progress.Text)), () =>
                     {
                         EnsureGameClosed();
-                        var staging = Path.Combine(ProtectedFolders.SubDir("repair"), Guid.NewGuid().ToString("N"));
+                        var staging = Path.Combine(AppPaths.RuntimeSubDir("repair"), Guid.NewGuid().ToString("N"));
                         var repair = new GameRepair(MirrorClient.Shared, MirrorLayout.RegionFolder(region))
                         {
                             StagingDir = staging,

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Provenance.Common;
 using Provenance.Common.Game;
 using Provenance.Common.Install;
 using Provenance.Common.Mirror;
@@ -15,7 +16,7 @@ public static partial class ProfilePictureExtras
     private const string Region = "jp";
     private static int _generation, _started;
 
-    public static string Folder => Path.Combine(AppPaths.ProgramData, "profile-pictures");
+    public static string Folder => AppPaths.RuntimeRootSubDir("profile-pictures", usersMayRead: true);
 
     public static int Generation => Volatile.Read(ref _generation);
 

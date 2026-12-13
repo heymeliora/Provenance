@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Provenance.Common;
 using Provenance.Common.Credentials;
 using Provenance.Common.IO;
 using Provenance.Common.Security;
@@ -18,8 +19,8 @@ public static class OtpReuse
     private static Task<byte[]>? _key;
     private static readonly object KeyGate = new();
 
-    private static string StorePath => _storePath ?? ProtectedFolders.PathFor("otp-recent.txt");
-    private static string KeyPath => _keyPath ?? ProtectedFolders.PathFor("otp-recent.key");
+    private static string StorePath => _storePath ?? AppPaths.RuntimePath("otp-recent.txt");
+    private static string KeyPath => _keyPath ?? AppPaths.RuntimePath("otp-recent.key");
 
     private static readonly Lazy<byte[]> FallbackKey = new(() => RandomNumberGenerator.GetBytes(32));
 

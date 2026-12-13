@@ -35,7 +35,6 @@
                                       ToolTip="{Binding News.WorldsSummary}" AutomationProperties.HelpText="{Binding News.WorldsSummary}"
                                       AutomationProperties.Name="FINAL FANTASY XI world status (PlayOnline Server Status)">
                     <Grid>
-                        <Image Source="{StaticResource ServerCrystal}" Width="14" Height="21" HorizontalAlignment="Left" Margin="9,0,0,0" />
                         <TextBlock Text="Server Status" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <controls:SvgIcon Glyph="down" Flat="True" Width="14" Height="14" HorizontalAlignment="Right" Margin="0,0,8,0"
                                           Filled="{Binding IsOpen, ElementName=WorldsPopup}" />
@@ -62,7 +61,6 @@
                         <Border />
                         <Border Width="5" HorizontalAlignment="Left" behaviours:State.Status="{Binding News.WorldsState}" />
                         <StackPanel Orientation="Horizontal" Margin="17,0,12,0">
-                            <Image Source="{StaticResource ServerCrystal}" Width="15" Height="22" Margin="0,0,10,0" />
                             <TextBlock Text="{Binding News.WorldsSummary}"
                                        VerticalAlignment="Center" />
                         </StackPanel>

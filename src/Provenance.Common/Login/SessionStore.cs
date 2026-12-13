@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Provenance.Common;
 using Provenance.Common.Game;
 using Provenance.Common.Hook;
-using Provenance.Common.Security;
 
 namespace Provenance.Common.Login;
 
@@ -21,7 +21,7 @@ internal static class SessionStore
     private static string? _sessionDir;
     internal static string SessionDir
     {
-        get { lock (SessionDirGate) return _sessionDir ??= ProtectedFolders.SubDir("sessions"); }
+        get { lock (SessionDirGate) return _sessionDir ??= AppPaths.RuntimeSubDir("sessions"); }
     }
 
     internal static SessionFile? TryReadRecord(string path)

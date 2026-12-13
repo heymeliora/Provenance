@@ -4,9 +4,6 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:Provenance.Wpf.Controls">
     <Grid Margin="28,22,28,14" RowDefinitions="*,Auto,Auto">
-        <Image Source="{StaticResource BgLogo}" MaxHeight="340" Margin="0,0,0,10"
-               Stretch="Uniform" />
-
         <StackPanel Grid.Row="1"
                     Visibility="{Binding Accounts.HasProfile, Converter={StaticResource InvertBoolToVis}}">
             <TextBlock Text="Welcome" HorizontalAlignment="Center" />

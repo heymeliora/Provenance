@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Provenance.Common;
 using Provenance.Common.Security;
 
 namespace Provenance.Common.Otp;
@@ -12,7 +13,7 @@ internal static class ToolProcess
         get
         {
             using var me = System.Security.Principal.WindowsIdentity.GetCurrent();
-            var home = Path.Combine(HomeRootForTest ?? ProtectedFolders.RootSubDir("home"), me.User?.Value ?? "user");
+            var home = Path.Combine(HomeRootForTest ?? AppPaths.RuntimeRootSubDir("home"), me.User?.Value ?? "user");
             foreach (var sub in new[] { "", @"AppData\Roaming", @"AppData\Local", "Temp" }) Directory.CreateDirectory(Path.Combine(home, sub));
             return home;
         }
@@ -79,7 +80,9 @@ internal static class ToolProcess
         env["HOMEPATH"] = profile[(env["HOMEDRIVE"]!.Length)..];
         env["APPDATA"] = Path.Combine(profile, "AppData", "Roaming");
         env["LOCALAPPDATA"] = Path.Combine(profile, "AppData", "Local");
-        env["ProgramData"] = AppPaths.CommonAppData;
+        // Respect the active app's data root. The WinUI refactor redirects this
+        // to its per-user runtime folder so helper tools don't touch ProgramData.
+        env["ProgramData"] = AppPaths.RuntimeFolder;
         env["TEMP"] = env["TMP"] = Path.Combine(profile, "Temp");
         env["USERNAME"] = Environment.UserName;
         env["USERDOMAIN"] = Environment.UserDomainName;

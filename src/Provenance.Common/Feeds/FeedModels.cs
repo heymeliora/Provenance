@@ -8,6 +8,8 @@ public enum FeedKind { News, Status }
 public sealed record FeedItem(string Title, string Url, DateTimeOffset? Date, string? ImageUrl, string Summary,
                               InfoCategory Category = InfoCategory.None, InfoBadge Badge = InfoBadge.None)
 {
+    public string DateLabel => Date?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? "";
+
     public string CategoryLabel => Category switch
     {
         InfoCategory.Important => "Important",

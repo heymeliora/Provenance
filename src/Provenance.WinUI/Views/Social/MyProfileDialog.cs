@@ -2,12 +2,15 @@ using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.Media;
 using Provenance.Common.Game;
 using Provenance.Common.Install;
 using Provenance.Common.Hook;
 using Provenance.Common.PolFormat;
 using Provenance.Common.Social;
 using Provenance.WinUI.Views.Dialogs;
+using Provenance.WinUI.Services;
 using Serilog;
 
 namespace Provenance.WinUI.Views.Social;
@@ -33,13 +36,18 @@ internal static class MyProfileDialog
         try
         {
             var viewer = PolPaths.TryGetInstallFolder(region, GameProduct.Viewer);
-            var catalog = viewer is null ? null : await Task.Run(() => ProfilePictureCatalog.Load(viewer));
+            if (viewer is null)
+            {
+                await MessageDialog.ShowNoticeAsync(root, "Profile picture", "Provenance couldn't find the PlayOnline profile pictures in the PlayOnline Viewer folder.");
+                return;
+            }
+            var catalog = await Task.Run(() => ProfilePictureCatalog.Load(viewer));
             if (catalog is null)
             {
                 await MessageDialog.ShowNoticeAsync(root, "Profile picture", "Provenance couldn't find the PlayOnline profile pictures in the PlayOnline Viewer folder.");
                 return;
             }
-            var selected = await PickPictureAsync(root, catalog, current.MyProfilePictureId);
+            var selected = await PickPictureAsync(root, viewer, catalog, current.MyProfilePictureId);
             if (selected is null || selected == current.MyProfilePictureId) return;
             if (!sessionAlive() || gameRunning())
             {
@@ -90,41 +98,63 @@ internal static class MyProfileDialog
         }
     }
 
-    private static async Task<int?> PickPictureAsync(XamlRoot root, ProfilePictureCatalog.Catalog catalog, int currentId)
+    private static async Task<int?> PickPictureAsync(XamlRoot root, string viewerFolder, ProfilePictureCatalog.Catalog catalog, int currentId)
     {
-        var categories = new ComboBox { Header = "Category", ItemsSource = catalog.Categories, DisplayMemberPath = nameof(ProfilePictureCatalog.Category.Name), MinWidth = 280 };
-        var pictures = new ListView { DisplayMemberPath = nameof(PictureChoice.Label), SelectionMode = ListViewSelectionMode.Single, MinHeight = 250 };
+        var categories = new ComboBox { Header = "Category", ItemsSource = catalog.Categories, DisplayMemberPath = nameof(ProfilePictureCatalog.Category.Name), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var pictures = new ListView { SelectionMode = ListViewSelectionMode.Single, MinHeight = 160, MaxHeight = 360 };
+        pictures.ItemsPanel = (ItemsPanelTemplate)XamlReader.Load("""
+            <ItemsPanelTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" />
+            </ItemsPanelTemplate>
+            """);
+        pictures.ItemTemplate = (DataTemplate)XamlReader.Load("""
+            <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <StackPanel Width="100" Spacing="4" Padding="6">
+                    <Image Source="{Binding Image}" Width="64" Height="64" Stretch="Uniform" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="3" />
+                </StackPanel>
+            </DataTemplate>
+            """);
         var dialog = new ContentDialog
         {
             XamlRoot = root,
             Title = "Choose a profile picture",
-            Content = new StackPanel { Spacing = 8, Children = { categories, pictures } },
+            Content = new StackPanel { Spacing = 8, MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch, Children = { categories, pictures } },
             PrimaryButtonText = "Use picture",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
             IsPrimaryButtonEnabled = false,
         };
-        void Fill()
+        pictures.DoubleTapped += (_, _) =>
+        {
+            if (pictures.SelectedItem is not null) dialog.Hide();
+        };
+        async Task FillAsync()
         {
             if (categories.SelectedItem is not ProfilePictureCatalog.Category category) return;
-            var rows = catalog.ProfilePictures.Where(pic => pic.CategoryKey == category.Key)
-                .Select(pic => new PictureChoice(pic, string.Join(" — ", new[] { pic.Name, pic.Artist }.Where(s => s.Length > 0))))
-                .ToArray();
+            var choices = catalog.ProfilePictures.Where(pic => pic.CategoryKey == category.Key).ToArray();
+            var rows = await Task.WhenAll(choices.Select(async picture => new PictureChoice(picture,
+                string.Join(" — ", new[] { picture.Name, picture.Artist }.Where(s => s.Length > 0)),
+                await ProfilePictureLoader.LoadAsync(viewerFolder, picture.Id))));
+            if (categories.SelectedItem is not ProfilePictureCatalog.Category latest || latest.Key != category.Key) return;
             pictures.ItemsSource = rows;
             pictures.SelectedItem = rows.FirstOrDefault(row => row.Picture.Id == currentId);
             dialog.IsPrimaryButtonEnabled = pictures.SelectedItem is not null;
         }
-        categories.SelectionChanged += (_, _) => Fill();
+        categories.SelectionChanged += async (_, _) => await FillAsync();
         pictures.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = pictures.SelectedItem is not null;
         var current = catalog.ProfilePictures.FirstOrDefault(pic => pic.Id == currentId);
         categories.SelectedItem = current is null ? catalog.Categories.FirstOrDefault()
             : catalog.Categories.FirstOrDefault(category => category.Key == current.CategoryKey);
-        Fill();
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return null;
+        await FillAsync();
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary && pictures.SelectedItem is null) return null;
         return (pictures.SelectedItem as PictureChoice)?.Picture.Id;
     }
 
-    private sealed record PictureChoice(ProfilePictureCatalog.ProfilePicture Picture, string Label);
+    private sealed record PictureChoice(ProfilePictureCatalog.ProfilePicture Picture, string Label, ImageSource? Image);
 
     internal static async Task ShowAsync(XamlRoot root, int pid, Func<bool> sessionAlive,
                                          Func<PolSocialSnapshot?> snapshot, Func<bool> gameRunning)

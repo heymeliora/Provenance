@@ -10,6 +10,8 @@ using Provenance.WinUI.Views.Dialogs;
 using Provenance.WinUI.Services;
 using Serilog;
 using Windows.Storage.Pickers;
+using WinRT.Interop;
+using Provenance.WinUI.Controls;
 
 namespace Provenance.WinUI.Views.Settings;
 
@@ -21,11 +23,13 @@ internal sealed class BackupsPage : UserControl
     private readonly ToggleSwitch _automatic = new() { Header = "Back up game settings before starting the game" };
     private readonly TextBox _folder = new() { Header = "Backup folder" };
     private readonly Button _openFolder = new() { Content = "Open folder" };
-    private readonly Button _backup = new() { Content = "Back up now" };
-    private readonly Button _restore = new() { Content = "Restore selected backup" };
-    private readonly Button _restoreFile = new() { Content = "Restore from file…" };
-    private readonly Button _refresh = new() { Content = "Refresh" };
-    private readonly ListView _list = new() { DisplayMemberPath = "Label", Height = 220 };
+    private readonly Button _chooseFolder = new() { Content = "Choose folder…" };
+    private readonly AppBarButton _backup = new() { Label = "Back up now", Icon = new SymbolIcon(Symbol.Save) };
+    private readonly AppBarButton _restore = new() { Label = "Restore selected", Icon = new SymbolIcon(Symbol.Undo) };
+    private readonly AppBarButton _restoreFile = new() { Label = "Restore from file", Icon = new SymbolIcon(Symbol.OpenLocal) };
+    private readonly AppBarButton _refresh = new() { Label = "Refresh", Icon = new SymbolIcon(Symbol.Refresh) };
+    private readonly ListView _list = new() { DisplayMemberPath = "Label", Height = 280 };
+    private readonly TextBlock _emptyBackups = new() { Text = "No backups yet. Choose Back up now to create your first copy of the game settings.", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 440, Padding = new Thickness(24), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private bool _busy;
     private int _load;
@@ -36,27 +40,72 @@ internal sealed class BackupsPage : UserControl
         _loggedIn = loggedIn;
         _multiRunning = multiRunning;
         AutomationProperties.SetName(_list, "Game settings backups");
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        actions.Children.Add(_backup);
-        actions.Children.Add(_restore);
-        actions.Children.Add(_restoreFile);
-        actions.Children.Add(_refresh);
-        var layout = new StackPanel { Spacing = 12, Padding = new Thickness(20) };
-        layout.Children.Add(new TextBlock { Text = "Backups", Style = (Style)Application.Current.Resources["TitleTextBlockStyle"] });
-        layout.Children.Add(new TextBlock { Text = "Back up character settings and macros, then restore them later. Restoring replaces the saved files for characters included in that backup.", TextWrapping = TextWrapping.Wrap });
-        layout.Children.Add(_automatic);
-        layout.Children.Add(_folder);
-        layout.Children.Add(_openFolder);
-        layout.Children.Add(new TextBlock { Text = "Available backups" });
-        layout.Children.Add(_list);
-        layout.Children.Add(actions);
-        layout.Children.Add(_status);
-        Content = new ScrollViewer { Content = layout };
+        var preferences = new StackPanel { Spacing = 12 };
+        preferences.Children.Add(new TextBlock { Text = "Backup settings", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        preferences.Children.Add(new TextBlock { Text = "Choose where Provenance stores copies of your character settings and macros.", TextWrapping = TextWrapping.Wrap });
+        preferences.Children.Add(_automatic);
+        preferences.Children.Add(_folder);
+        var folderActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        folderActions.Children.Add(_chooseFolder);
+        folderActions.Children.Add(_openFolder);
+        preferences.Children.Add(folderActions);
+
+        var library = new StackPanel { Spacing = 8 };
+        library.Children.Add(new TextBlock { Text = "Available backups", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        var backupListHost = new Grid { Height = 280 };
+        backupListHost.Children.Add(_list);
+        backupListHost.Children.Add(_emptyBackups);
+        library.Children.Add(backupListHost);
+        var actions = new CommandBar { IsDynamicOverflowEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
+        actions.PrimaryCommands.Add(_backup);
+        actions.PrimaryCommands.Add(_restore);
+        actions.PrimaryCommands.Add(_restoreFile);
+        actions.PrimaryCommands.Add(_refresh);
+        library.Children.Add(actions);
+        library.Children.Add(_status);
+
+        var layout = new Grid { Padding = new Thickness(16), ColumnSpacing = 16, RowSpacing = 16, MaxWidth = 1120, HorizontalAlignment = HorizontalAlignment.Center };
+        var preferencesCard = FluentSurface.Card(preferences);
+        var libraryCard = FluentSurface.Card(library);
+        layout.Children.Add(preferencesCard);
+        layout.Children.Add(libraryCard);
+        bool? wideLayout = null;
+        void SetLayout(double width)
+        {
+            var wide = width >= 920;
+            if (wideLayout == wide) return;
+            wideLayout = wide;
+            layout.ColumnDefinitions.Clear();
+            layout.RowDefinitions.Clear();
+            if (wide)
+            {
+                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(320) });
+                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                Grid.SetColumn(preferencesCard, 0);
+                Grid.SetRow(preferencesCard, 0);
+                Grid.SetColumn(libraryCard, 1);
+                Grid.SetRow(libraryCard, 0);
+            }
+            else
+            {
+                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(preferencesCard, 0);
+                Grid.SetRow(preferencesCard, 0);
+                Grid.SetColumn(libraryCard, 0);
+                Grid.SetRow(libraryCard, 1);
+            }
+        }
+        layout.SizeChanged += (_, args) => SetLayout(args.NewSize.Width);
+        SetLayout(ActualWidth);
+        Content = new ScrollViewer { Content = layout, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
         _automatic.IsOn = settings.Current.BackupGameSettings;
         _folder.Text = settings.Current.BackupFolder;
         _automatic.Toggled += (_, _) => settings.SaveChange(s => s.BackupGameSettings = _automatic.IsOn);
         _folder.LostFocus += (_, _) => SaveFolder();
+        _chooseFolder.Click += async (_, _) => await PickFolderAsync();
         _folder.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; SaveFolder(); } };
         _openFolder.Click += (_, _) => OpenFolder();
         _backup.Click += async (_, _) => await BackUpAsync();
@@ -69,6 +118,21 @@ internal sealed class BackupsPage : UserControl
     }
 
     private string Folder => GameSettingsBackup.FolderOrDefault(_settings.Current.BackupFolder);
+
+    internal void RefreshPage() => _ = ReloadAsync();
+
+    private async Task PickFolderAsync()
+    {
+        if (App.ActiveWindow is not { } window) return;
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
+        if (await picker.PickSingleFolderAsync() is { } folder)
+        {
+            _folder.Text = folder.Path;
+            SaveFolder();
+        }
+    }
 
     private void SaveFolder()
     {
@@ -104,11 +168,13 @@ internal sealed class BackupsPage : UserControl
             if (mine != _load) return;
             _list.ItemsSource = backups.Select(info => new BackupRow(info)).ToArray();
             if (selected is not null) _list.SelectedItem = (_list.ItemsSource as BackupRow[])?.FirstOrDefault(row => row.Info.Path == selected);
-            if (backups.Count == 0) _status.Text = "There aren't any backups in this folder yet.";
+            _emptyBackups.Visibility = backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (backups.Count == 0) _status.Text = "";
             RefreshActions();
         }
         catch (Exception ex)
         {
+            _emptyBackups.Visibility = Visibility.Collapsed;
             Log.Warning(ex, "Couldn't list game settings backups");
             _status.Text = "Windows couldn't list the backups in that folder.";
         }

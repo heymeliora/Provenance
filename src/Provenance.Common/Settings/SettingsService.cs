@@ -41,7 +41,7 @@ public sealed class SettingsService : ISettingsService
     internal void SetDetectedRegion(PolRegion region) => _region = region;
 
     public static string DefaultPath =>
-        Path.Combine(AppPaths.UserData ?? "Provenance", "settings.json");
+        Path.Combine(AppPaths.UserData ?? AppPaths.DataDirectoryName, "settings.json");
 
     public SettingsService() : this(DefaultPath, null) { }
 

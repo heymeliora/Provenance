@@ -2,6 +2,40 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
-        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+        <Color x:Key="SystemAccentColor">#FF55D8F3</Color>
+        <Color x:Key="SystemAccentColorLight2">#FF55D8F3</Color>
+        <Color x:Key="SystemAccentColorDark1">#FF168BA4</Color>
+        <Color x:Key="ProvenanceAccentSoftColor">#FF173B48</Color>
+        <Color x:Key="ProvenancePageColor">#FF151A20</Color>
+        <Color x:Key="ProvenanceNavigationColor">#FF11161C</Color>
+        <Color x:Key="ProvenanceHeaderColor">#FF1A2027</Color>
+        <Color x:Key="ProvenanceCardColor">#FF222A33</Color>
+        <Color x:Key="ProvenanceCardRaisedColor">#FF29323C</Color>
+        <Color x:Key="ProvenanceBorderColor">#FF3B4854</Color>
+        <Color x:Key="ProvenanceAccentColor">#FF55D8F3</Color>
+        <Color x:Key="ProvenanceWarmAccentColor">#FFE4B85A</Color>
+        <Color x:Key="ProvenanceWarmAccentSoftColor">#FF46391E</Color>
+        <SolidColorBrush x:Key="ProvenancePageBrush" Color="{StaticResource ProvenancePageColor}" />
+        <SolidColorBrush x:Key="ProvenanceNavigationBrush" Color="{StaticResource ProvenanceNavigationColor}" />
+        <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="{StaticResource ProvenanceNavigationColor}" />
+        <SolidColorBrush x:Key="ProvenanceHeaderBrush" Color="{StaticResource ProvenanceHeaderColor}" />
+        <SolidColorBrush x:Key="ProvenanceCardBrush" Color="{StaticResource ProvenanceCardColor}" />
+        <SolidColorBrush x:Key="ProvenanceCardRaisedBrush" Color="{StaticResource ProvenanceCardRaisedColor}" />
+        <SolidColorBrush x:Key="ProvenanceBorderBrush" Color="{StaticResource ProvenanceBorderColor}" />
+        <SolidColorBrush x:Key="ProvenanceAccentBrush" Color="{StaticResource ProvenanceAccentColor}" />
+        <SolidColorBrush x:Key="ProvenanceAccentSoftBrush" Color="{StaticResource ProvenanceAccentSoftColor}" />
+        <SolidColorBrush x:Key="ProvenanceWarmAccentBrush" Color="{StaticResource ProvenanceWarmAccentColor}" />
+        <SolidColorBrush x:Key="ProvenanceWarmAccentSoftBrush" Color="{StaticResource ProvenanceWarmAccentSoftColor}" />
+        <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{StaticResource ProvenanceAccentColor}" />
+        <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{StaticResource ProvenanceAccentColor}" Opacity="0.9" />
+        <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{StaticResource ProvenanceAccentColor}" Opacity="0.8" />
+        <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FF46515C" />
+        <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="{StaticResource ProvenanceBorderColor}" />
+        <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="{StaticResource ProvenanceWarmAccentColor}" />
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

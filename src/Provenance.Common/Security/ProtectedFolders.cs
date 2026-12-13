@@ -12,6 +12,18 @@ public static class ProtectedFolders
     private static readonly object Gate = new();
     private static string? _dir;
     private static string? _rootForTest;
+    private static string? _perUserRoot;
+
+    /// <summary>Routes app data to a per-user folder without machine-wide ACL management.</summary>
+    public static void UsePerUserRoot(string root)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        lock (Gate)
+        {
+            if (_dir is not null) throw new InvalidOperationException("The protected folder root has already been initialized.");
+            _perUserRoot = Path.GetFullPath(root);
+        }
+    }
 
     // new files are owned by Administrators whatever the PC's policy says, "object creator" would make it the user's
     public static bool OwnNewFilesAsAdministrators() => SetTokenOwner(Admins);
@@ -64,6 +76,11 @@ public static class ProtectedFolders
     public static string SubDir(string name)
     {
         var dir = Path.Combine(IpcDir, name);
+        if (Volatile.Read(ref _perUserRoot) is not null)
+        {
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
         Lock(dir, usersMayRead: false, Path.Combine(Path.GetDirectoryName(IpcDir)!, BinName));
         return dir;
     }
@@ -72,12 +89,25 @@ public static class ProtectedFolders
     {
         var root = Path.GetDirectoryName(IpcDir)!;
         var dir = Path.Combine(root, name);
+        if (Volatile.Read(ref _perUserRoot) is not null)
+        {
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
         Lock(dir, usersMayRead, Path.Combine(root, BinName));
         return dir;
     }
 
     private static string Ensure()
     {
+        if (_perUserRoot is { } perUserRoot)
+        {
+            Directory.CreateDirectory(perUserRoot);
+            var userIpc = Path.Combine(perUserRoot, "ipc");
+            Directory.CreateDirectory(userIpc);
+            return userIpc;
+        }
+
         var root = _rootForTest ?? AppPaths.ProgramData;
         var bin = Path.Combine(root, BinName);
         var (held, _) = Hold(root, usersMayRead: true, bin: null);

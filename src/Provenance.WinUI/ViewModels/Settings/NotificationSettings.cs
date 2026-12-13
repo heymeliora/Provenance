@@ -43,15 +43,15 @@ public sealed partial class NotificationSettings : ObservableObject
         _gameSound = settings.Current.GameMessageSound;
         _gameFriendLines = settings.Current.GameFriendLines;
         _gamePlayingLines = settings.Current.GamePlayingLines;
-        Rows =
-        [
+        Rows = new NoticeRow[]
+        {
             new(settings, NoticeKind.FriendOnline, "A friend comes online", "A quiet notice. Not shown while you're in the game."),
             new(settings, NoticeKind.Message, "A new message", "When a friend sends you a message."),
             new(settings, NoticeKind.FriendRequest, "A friend request", "When someone sends you a friend request."),
             new(settings, NoticeKind.GroupInvite, "A group invitation", "When someone invites you to a friend group."),
             new(settings, NoticeKind.Answer, "Answers and group changes", "Replies to your requests and invitations, and group changes."),
             new(settings, NoticeKind.GroupChat, "New group chat lines", "Only while the group chat window isn't in front."),
-        ];
+        };
     }
 
     public IReadOnlyList<NoticeRow> Rows { get; }

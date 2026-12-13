@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Provenance.Common;
 using Microsoft.Win32.SafeHandles;
 using Provenance.Common.Security;
 using Serilog;
@@ -15,7 +16,7 @@ public static class ToolFinder
 
     internal static void SetDirForTest(string? dir) => _dirForTest = dir;
 
-    internal static string Dir => _dirForTest ?? ProtectedFolders.RootSubDir("tools", usersMayRead: true);
+    internal static string Dir => _dirForTest ?? AppPaths.RuntimeRootSubDir("tools", usersMayRead: true);
 
     public static ToolFind Find(string tool)
     {

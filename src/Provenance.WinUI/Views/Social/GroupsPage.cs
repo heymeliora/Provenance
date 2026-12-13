@@ -1,10 +1,16 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.Media;
+using Provenance.Common.Game;
+using Provenance.Common.Install;
 using Provenance.Common.Hook;
 using Provenance.Common.PolFormat;
 using Provenance.Common.Social;
 using Provenance.Common.Settings;
+using Provenance.WinUI.Services;
+using Provenance.WinUI.Controls;
 using Provenance.WinUI.Views.Dialogs;
 using Serilog;
 
@@ -24,16 +30,20 @@ internal sealed class GroupsPage : UserControl
     private readonly Button _inviteFriend = new() { Content = "Invite" };
     private readonly TextBox _comment = new() { Header = "Your group comment", MaxLength = PolLimits.Comment };
     private readonly Button _saveComment = new() { Content = "Save comment" };
-    private readonly ListView _members = new() { DisplayMemberPath = "Label", Height = 150 };
+    private readonly ListView _members = new() { Height = 150 };
     private readonly ComboBox _memberRole = new() { PlaceholderText = "Member action" };
     private readonly Button _applyMemberRole = new() { Content = "Apply member action" };
     private readonly Button _viewMemberProfile = new() { Content = "View member profile" };
     private readonly Button _messageMember = new() { Content = "Send message" };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _selectedTitle = new() { Text = "Select a group", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"], TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _emptyGroups = new() { Text = "Your PlayOnline groups will appear here. Create a group to bring friends together.", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 280, Padding = new Thickness(16), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    private readonly TextBlock _emptyInvites = new() { Text = "There are no pending group invitations.", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 280, Padding = new Thickness(16), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private readonly HashSet<int> _answeredInvites = [];
     private readonly HashSet<int> _acks = [];
     private readonly SettingsService _settings;
     private readonly Func<bool> _gameRunning;
+    private readonly Func<bool> _multiRunning;
     private readonly Func<int?> _currentPid;
     private readonly Action<PolFriend> _openMessage;
     private PolSocialSnapshot? _snapshot;
@@ -44,54 +54,140 @@ internal sealed class GroupsPage : UserControl
     private bool _busy;
 
     internal event Action<string, GroupChatEntry>? GroupChatLineReceived;
+    internal event Action? PendingInvitationCountChanged;
+    internal int PendingInvitationCount => _invites.Items.Count;
+    internal Task OpenChat(string groupName)
+    {
+        if ((_groups.ItemsSource as GroupRow[])?.FirstOrDefault(row => string.Equals(row.Group.Name, groupName, StringComparison.OrdinalIgnoreCase)) is not { } row)
+            return Task.CompletedTask;
+        _groups.SelectedItem = row;
+        return OpenChatAsync();
+    }
 
-    internal GroupsPage(SettingsService settings, Func<bool> gameRunning, Func<int?> currentPid, Action<PolFriend> openMessage)
+    internal GroupsPage(SettingsService settings, Func<bool> gameRunning, Func<bool> multiRunning, Func<int?> currentPid, Action<PolFriend> openMessage)
     {
         _settings = settings;
         _gameRunning = gameRunning;
+        _multiRunning = multiRunning;
         _currentPid = currentPid;
         _openMessage = openMessage;
+        FluentSurface.Accent(_create);
+        FluentSurface.Accent(_chat);
+        _members.ItemTemplate = (DataTemplate)XamlReader.Load("""
+            <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Grid ColumnSpacing="8" Padding="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <PersonPicture DisplayName="{Binding Member.Name}" ProfilePicture="{Binding Avatar}" Width="32" Height="32" />
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                </Grid>
+            </DataTemplate>
+            """);
         AutomationProperties.SetName(_groups, "PlayOnline friend groups");
         AutomationProperties.SetName(_invites, "Friend group invitations");
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        actions.Children.Add(_create);
-        actions.Children.Add(_leave);
-        actions.Children.Add(_disband);
-        actions.Children.Add(_chat);
-        actions.Children.Add(_friends);
-        actions.Children.Add(_inviteFriend);
-        actions.Children.Add(_comment);
-        actions.Children.Add(_saveComment);
+        var groupHeader = new Grid { ColumnSpacing = 8 };
+        groupHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        groupHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        groupHeader.Children.Add(new TextBlock { Text = "Friend groups", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"], VerticalAlignment = VerticalAlignment.Center });
+        Grid.SetColumn(_create, 1);
+        groupHeader.Children.Add(_create);
         var groupPanel = new StackPanel { Spacing = 8 };
-        groupPanel.Children.Add(new TextBlock { Text = "Friend groups", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
-        groupPanel.Children.Add(actions);
-        groupPanel.Children.Add(_groups);
-        groupPanel.Children.Add(new TextBlock { Text = "Members" });
-        groupPanel.Children.Add(_members);
+        groupPanel.Children.Add(groupHeader);
+        var groupsHost = new Grid { Height = 200 };
+        groupsHost.Children.Add(_groups);
+        groupsHost.Children.Add(_emptyGroups);
+        groupPanel.Children.Add(groupsHost);
+        var invitePanel = new StackPanel { Spacing = 8 };
+        invitePanel.Children.Add(new TextBlock { Text = "Invitations", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        var invitesHost = new Grid { Height = 160 };
+        invitesHost.Children.Add(_invites);
+        invitesHost.Children.Add(_emptyInvites);
+        invitePanel.Children.Add(invitesHost);
+        var inviteActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        inviteActions.Children.Add(_accept);
+        inviteActions.Children.Add(_decline);
+        invitePanel.Children.Add(inviteActions);
+        var leftPanel = new StackPanel { Spacing = 16, Children = { groupPanel, invitePanel } };
+
+        var groupActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        groupActions.Children.Add(_leave);
+        groupActions.Children.Add(_disband);
+        groupActions.Children.Add(_chat);
+        var inviteFriendActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        inviteFriendActions.Children.Add(_friends);
+        inviteFriendActions.Children.Add(_inviteFriend);
+        var commentActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        commentActions.Children.Add(_comment);
+        commentActions.Children.Add(_saveComment);
         var memberActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         memberActions.Children.Add(_memberRole);
         memberActions.Children.Add(_applyMemberRole);
         memberActions.Children.Add(_viewMemberProfile);
         memberActions.Children.Add(_messageMember);
-        groupPanel.Children.Add(memberActions);
-        var inviteActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        inviteActions.Children.Add(_accept);
-        inviteActions.Children.Add(_decline);
-        var invitePanel = new StackPanel { Spacing = 8 };
-        invitePanel.Children.Add(new TextBlock { Text = "Invitations", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
-        invitePanel.Children.Add(_invites);
-        invitePanel.Children.Add(inviteActions);
-        var layout = new Grid { RowSpacing = 16 };
-        layout.RowDefinitions.Add(new RowDefinition());
-        layout.RowDefinitions.Add(new RowDefinition());
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Grid.SetRow(groupPanel, 0);
-        Grid.SetRow(invitePanel, 1);
-        Grid.SetRow(_status, 2);
-        layout.Children.Add(groupPanel);
-        layout.Children.Add(invitePanel);
-        layout.Children.Add(_status);
-        Content = layout;
+        void AdaptActionRow(StackPanel actions, double breakpoint)
+        {
+            actions.SizeChanged += (_, args) =>
+            {
+                var horizontal = args.NewSize.Width >= breakpoint;
+                actions.Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical;
+                actions.Spacing = horizontal ? 8 : 4;
+            };
+        }
+        AdaptActionRow(inviteActions, 420);
+        AdaptActionRow(groupActions, 560);
+        AdaptActionRow(inviteFriendActions, 460);
+        AdaptActionRow(commentActions, 480);
+        AdaptActionRow(memberActions, 600);
+        var detailPanel = new StackPanel { Spacing = 12 };
+        detailPanel.Children.Add(_selectedTitle);
+        detailPanel.Children.Add(groupActions);
+        detailPanel.Children.Add(inviteFriendActions);
+        detailPanel.Children.Add(commentActions);
+        detailPanel.Children.Add(new TextBlock { Text = "Members", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        _members.Height = 220;
+        detailPanel.Children.Add(_members);
+        detailPanel.Children.Add(memberActions);
+        detailPanel.Children.Add(_status);
+
+        var layout = new Grid { Padding = new Thickness(16), ColumnSpacing = 16, RowSpacing = 16, MaxWidth = 1240, HorizontalAlignment = HorizontalAlignment.Center };
+        var leftCard = FluentSurface.Card(leftPanel);
+        var detailCard = FluentSurface.Card(detailPanel);
+        layout.Children.Add(leftCard);
+        layout.Children.Add(detailCard);
+        bool? wideLayout = null;
+        void SetLayout(double width)
+        {
+            var wide = width >= 1000;
+            if (wideLayout == wide) return;
+            wideLayout = wide;
+            layout.ColumnDefinitions.Clear();
+            layout.RowDefinitions.Clear();
+            if (wide)
+            {
+                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(320) });
+                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                Grid.SetColumn(leftCard, 0);
+                Grid.SetRow(leftCard, 0);
+                Grid.SetColumn(detailCard, 1);
+                Grid.SetRow(detailCard, 0);
+            }
+            else
+            {
+                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(leftCard, 0);
+                Grid.SetRow(leftCard, 0);
+                Grid.SetColumn(detailCard, 0);
+                Grid.SetRow(detailCard, 1);
+            }
+        }
+        layout.SizeChanged += (_, args) => SetLayout(args.NewSize.Width);
+        SetLayout(ActualWidth);
+        Content = FluentSurface.Card(new ScrollViewer { Content = layout, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, new Thickness(0));
 
         _create.Click += async (_, _) => await CreateAsync();
         _accept.Click += async (_, _) => await AnswerAsync(true);
@@ -135,17 +231,21 @@ internal sealed class GroupsPage : UserControl
         FlushAcks();
         _status.Text = pid is null ? "Log in to PlayOnline to see friend groups."
             : snapshot is null ? "Loading friend groups..."
+            : _gameRunning() ? "Group changes are unavailable while the game is running."
             : snapshot.GameWrites is not null ? "Group changes are unavailable while the game is running."
+            : snapshot is { HandleJob.State: "working", HandleOp: "switch" } ? "Wait for the handle switch to finish before changing groups."
             : "";
         _create.IsEnabled = CanEdit && (snapshot?.GroupList.Count(g => g.MyRole != GroupRole.Invited) ?? 0) < PolLimits.MaxGroups;
-        var oldGroup = (_groups.SelectedItem as GroupRow)?.Group.Id;
         var oldMember = (_members.SelectedItem as MemberRow)?.Member.Key;
+        var oldGroup = (_groups.SelectedItem as GroupRow)?.Group.Id;
         var groups = snapshot?.GroupList.Select(g => new GroupRow(g)).ToArray() ?? [];
         if (_groups.ItemsSource is not GroupRow[] currentGroups || !SameGroups(currentGroups, groups))
         {
             _groups.ItemsSource = groups;
             if (oldGroup is not null) _groups.SelectedItem = groups.FirstOrDefault(g => g.Group.Id == oldGroup);
         }
+        _emptyGroups.Visibility = pid is not null && snapshot is not null && groups.Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
         RefreshMembers(oldMember);
         var oldInvite = (_invites.SelectedItem as InviteRow)?.Message.Mid;
         var invites = snapshot?.Messages.Where(m => m.Kind == PolMessage.KindGroupInvite && m.HasBody && m.Mid > 0 && !_answeredInvites.Contains(m.Mid))
@@ -155,6 +255,9 @@ internal sealed class GroupsPage : UserControl
             _invites.ItemsSource = invites;
             if (oldInvite is not null) _invites.SelectedItem = invites.FirstOrDefault(i => i.Message.Mid == oldInvite);
         }
+        _emptyInvites.Visibility = pid is not null && snapshot is not null && invites.Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        PendingInvitationCountChanged?.Invoke();
         var oldFriend = (_friends.SelectedItem as FriendRow)?.Friend.Key;
         var friends = snapshot?.Friends.Where(f => !f.IsMe && !f.Pending && f.Key.Length > 0)
             .OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase).Select(f => new FriendRow(f)).ToArray() ?? [];
@@ -173,7 +276,8 @@ internal sealed class GroupsPage : UserControl
             && pair.First.Group.MyRole == pair.Second.Group.MyRole
             && pair.First.Group.Members.SequenceEqual(pair.Second.Group.Members));
 
-    private bool CanEdit => _pid is not null && _snapshot is { GameWrites: null };
+    private bool CanEdit => _pid is not null && !_gameRunning() && _snapshot is { GameWrites: null } snapshot
+        && !(snapshot.HandleJob.State == "working" && snapshot.HandleOp == "switch");
 
     private void RefreshActions()
     {
@@ -181,7 +285,8 @@ internal sealed class GroupsPage : UserControl
         var invite = (_invites.SelectedItem as InviteRow)?.Message;
         _leave.IsEnabled = !_busy && CanEdit && group is { MyRole: not GroupRole.Master and not GroupRole.Invited };
         _disband.IsEnabled = !_busy && CanEdit && group is { MyRole: GroupRole.Master };
-        _chat.IsEnabled = !_busy && _pid is not null && _profile is not null && group is { MyRole: GroupRole.Member or GroupRole.SubMaster or GroupRole.Master };
+        _chat.IsEnabled = !_busy && GroupChatBlocked() is null && _pid is not null && _profile is not null
+            && group is { MyRole: GroupRole.Member or GroupRole.SubMaster or GroupRole.Master };
         _inviteFriend.IsEnabled = !_busy && CanEdit && group is { MyRole: GroupRole.SubMaster or GroupRole.Master }
             && (_friends.SelectedItem is FriendRow selectedFriend && !group.Members.Any(m => m.Key == selectedFriend.Friend.Key));
         _saveComment.IsEnabled = !_busy && CanEdit && group is { MyRole: GroupRole.Member or GroupRole.SubMaster or GroupRole.Master }
@@ -194,6 +299,7 @@ internal sealed class GroupsPage : UserControl
     private void RefreshGroupEditors()
     {
         var group = (_groups.SelectedItem as GroupRow)?.Group;
+        _selectedTitle.Text = group?.Name ?? (_groups.Items.Count == 0 ? "No group selected" : "Select a group to manage");
         if (group is null) { _commentGroupId = null; _comment.Text = ""; RefreshActions(); return; }
         if (!string.Equals(_commentGroupId, group.Id, StringComparison.OrdinalIgnoreCase))
         {
@@ -208,12 +314,28 @@ internal sealed class GroupsPage : UserControl
         var group = (_groups.SelectedItem as GroupRow)?.Group;
         var members = group?.Members.OrderByDescending(m => m.Role).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(m => new MemberRow(m)).ToArray() ?? [];
-        if (_members.ItemsSource is not MemberRow[] current || !current.SequenceEqual(members))
+        if (_members.ItemsSource is not MemberRow[] current
+            || !current.Select(row => row.Member).SequenceEqual(members.Select(row => row.Member)))
         {
             _members.ItemsSource = members;
+            if (_settings.DetectedRegion is { } region
+                && PolPaths.TryGetInstallFolder(region, GameProduct.Viewer) is { } viewer)
+                _ = LoadMemberAvatarsAsync(members, viewer);
             if (keepKey is not null) _members.SelectedItem = members.FirstOrDefault(m => m.Member.Key == keepKey);
         }
         RefreshMemberRoles();
+    }
+
+    private async Task LoadMemberAvatarsAsync(MemberRow[] members, string viewer)
+    {
+        var updated = await Task.WhenAll(members.Select(async row => row with
+        {
+            Avatar = await ProfilePictureLoader.LoadAsync(viewer, row.Member.ProfilePictureId),
+        }));
+        if (_members.ItemsSource is not MemberRow[] current || !current.SequenceEqual(members)) return;
+        var selectedKey = (_members.SelectedItem as MemberRow)?.Member.Key;
+        _members.ItemsSource = updated;
+        if (selectedKey is not null) _members.SelectedItem = updated.FirstOrDefault(row => row.Member.Key == selectedKey);
     }
 
     private void RefreshMemberRoles()
@@ -259,9 +381,21 @@ internal sealed class GroupsPage : UserControl
 
     private async Task OpenChatAsync()
     {
-        if (_pid is not { } pid || _profile is not { Length: > 0 } profile || (_groups.SelectedItem as GroupRow)?.Group is not { } group) return;
-        await GroupChatDialog.ShowAsync(XamlRoot, pid, profile, group,
+        if (GroupChatBlocked() is not null || _pid is not { } pid || _profile is not { Length: > 0 } profile
+            || (_groups.SelectedItem as GroupRow)?.Group is not { } group) return;
+        await GroupChatDialog.ShowAsync(XamlRoot, pid, profile, group, _settings, () => GroupChatBlocked(pid, profile),
             line => GroupChatLineReceived?.Invoke(group.Name, line));
+    }
+
+    private string? GroupChatBlocked(int? expectedPid = null, string? expectedProfile = null)
+    {
+        if (expectedPid is not null && _pid != expectedPid) return "Your PlayOnline session ended.";
+        if (expectedProfile is not null && !string.Equals(_profile, expectedProfile, StringComparison.Ordinal))
+            return "Your PlayOnline session ended.";
+        if (_gameRunning()) return "Group chat is unavailable while FINAL FANTASY XI is running.";
+        if (_multiRunning()) return "Wait for Provenance to finish starting your accounts before sending group chat messages.";
+        if (_snapshot is { HandleJob.State: "working", HandleOp: "switch" }) return "Wait for the handle switch to finish.";
+        return null;
     }
 
     private async Task InviteAsync()
@@ -357,6 +491,7 @@ internal sealed class GroupsPage : UserControl
         _invites.ItemsSource = invites;
         if (selected is not null) _invites.SelectedItem = invites.FirstOrDefault(i => i.Message.Mid == selected);
         RefreshActions();
+        PendingInvitationCountChanged?.Invoke();
     }
 
     private void FlushAcks()
@@ -424,7 +559,7 @@ internal sealed class GroupsPage : UserControl
         public string Label => Friend.Name;
     }
 
-    private sealed record MemberRow(PolGroupMember Member)
+    private sealed record MemberRow(PolGroupMember Member, ImageSource? Avatar = null)
     {
         public string Label => $"{Member.Name} · {Member.Role}{(Member.Me ? " · You" : "")}";
     }

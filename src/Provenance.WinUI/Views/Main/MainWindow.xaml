@@ -1,32 +1,115 @@
 <Window x:Class="Provenance.WinUI.Views.Main.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:feeds="using:Provenance.Common.Feeds"
         Title="Provenance">
-    <Grid x:Name="Root" Padding="16" RowSpacing="8">
+    <Grid x:Name="Root" RequestedTheme="Dark" Background="{StaticResource ProvenancePageBrush}" Padding="12" RowSpacing="8">
+        <Grid.Resources>
+            <DataTemplate x:Key="StatusTemplate" x:DataType="feeds:FeedItem">
+                <Grid ColumnSpacing="12" Padding="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind CategoryLabel}" />
+                    <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Summary}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxLines="2" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind DateLabel}" VerticalAlignment="Center" />
+                </Grid>
+            </DataTemplate>
+            <DataTemplate x:Key="WorldTemplate" x:DataType="feeds:WorldStatus">
+                <Grid ColumnSpacing="12" Padding="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Name}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind OnlineText}" />
+                    <TextBlock Grid.Column="2" Text="{x:Bind Label}" />
+                </Grid>
+            </DataTemplate>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <InfoBar x:Name="Notification" IsOpen="False" IsClosable="True" />
-        <Pivot x:Name="Feeds" Grid.Row="1" Visibility="Collapsed">
-            <PivotItem Header="News">
-                <ListView x:Name="News" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenArticle"
-                          DisplayMemberPath="Title" AutomationProperties.Name="PlayOnline news" />
-            </PivotItem>
-            <PivotItem Header="Service status">
-                <ListView x:Name="Status" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenArticle"
-                          DisplayMemberPath="Title" AutomationProperties.Name="PlayOnline service status" />
-            </PivotItem>
-            <PivotItem x:Name="AccountsTab" Header="Accounts" />
-            <PivotItem x:Name="FriendsTab" Header="Friends" />
-            <PivotItem x:Name="RequestsTab" Header="Requests" />
-            <PivotItem x:Name="GroupsTab" Header="Groups" />
-            <PivotItem x:Name="MessagesTab" Header="Messages" />
-            <PivotItem x:Name="BackupsTab" Header="Backups" />
-            <PivotItem x:Name="SettingsTab" Header="Settings" />
-            <PivotItem Header="World status">
-                <ListView x:Name="Worlds" SelectionMode="None" AutomationProperties.Name="FINAL FANTASY XI world status" />
-            </PivotItem>
-        </Pivot>
+        <Grid ColumnSpacing="8" Padding="12,6" Background="{StaticResource ProvenanceHeaderBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <InfoBar x:Name="UpdateNotice" Grid.Row="0" Grid.ColumnSpan="4" IsOpen="False"
+                     Severity="Informational" Title="Provenance update ready"
+                     Message="Restart Provenance to install the downloaded update.">
+                <InfoBar.ActionButton>
+                    <Button Content="Restart now" Click="RestartForUpdateClick" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <InfoBar x:Name="Notification" Grid.Row="1" Grid.ColumnSpan="4" IsOpen="False" IsClosable="True">
+                <InfoBar.ActionButton>
+                    <Button x:Name="NotificationAction" Content="Open" Click="OpenNotificationClick" Visibility="Collapsed" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="PROVENANCE" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="PlayOnline launcher" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button x:Name="OpenAccountSite" Grid.Row="2" Grid.Column="1" Content="Square Enix Account" Click="OpenAccountSiteClick" />
+            <Button x:Name="OpenWorldStatus" Grid.Row="2" Grid.Column="2" Content="Server status" Click="OpenWorldStatusClick" />
+            <Button x:Name="OpenLogs" Grid.Row="2" Grid.Column="3" Content="Logs" Click="OpenLogsClick" />
+        </Grid>
+        <NavigationView x:Name="Navigation" Grid.Row="1" IsBackButtonVisible="Collapsed"
+                       Background="{StaticResource ProvenancePageBrush}"
+                       PaneDisplayMode="Auto" IsSettingsVisible="False" SelectionChanged="Navigate">
+            <NavigationView.MenuItems>
+                <NavigationViewItemHeader Content="LAUNCHER" />
+                <NavigationViewItem Content="Home" Tag="Home"><NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Manage accounts" Tag="Accounts"><NavigationViewItem.Icon><SymbolIcon Symbol="Contact" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Setup" Tag="Setup"><NavigationViewItem.Icon><SymbolIcon Symbol="Repair" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="PlayOnline news" Tag="News"><NavigationViewItem.Icon><SymbolIcon Symbol="World" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Server announcements" Tag="Status"><NavigationViewItem.Icon><SymbolIcon Symbol="Message" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItemSeparator />
+                <NavigationViewItemHeader Content="COMMUNITY" />
+                <NavigationViewItem Content="Friends" Tag="Friends"><NavigationViewItem.Icon><SymbolIcon Symbol="People" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem x:Name="RequestsNavItem" Content="Requests" Tag="Requests"><NavigationViewItem.Icon><SymbolIcon Symbol="AddFriend" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem x:Name="GroupsNavItem" Content="Groups" Tag="Groups"><NavigationViewItem.Icon><SymbolIcon Symbol="Contact2" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem x:Name="MessagesNavItem" Content="Messages" Tag="Messages"><NavigationViewItem.Icon><SymbolIcon Symbol="Mail" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Chat rooms" Tag="ChatRooms"><NavigationViewItem.Icon><SymbolIcon Symbol="Message" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItemSeparator />
+                <NavigationViewItemHeader Content="SERVICE" />
+                <NavigationViewItem Content="World status" Tag="Worlds"><NavigationViewItem.Icon><SymbolIcon Symbol="Globe" /></NavigationViewItem.Icon></NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Settings" Tag="Settings"><NavigationViewItem.Icon><SymbolIcon Symbol="Setting" /></NavigationViewItem.Icon></NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+            <NavigationView.Content>
+                <Grid MaxWidth="1440" HorizontalAlignment="Center">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.RowSpan="2" Width="3" Background="{StaticResource ProvenanceAccentBrush}"
+                            HorizontalAlignment="Left" Margin="24,18,0,16" CornerRadius="2" />
+                    <TextBlock x:Name="PageHeading" Style="{StaticResource TitleTextBlockStyle}"
+                               Margin="38,16,24,0" />
+                    <TextBlock x:Name="PageDescription" Grid.Row="1"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" Margin="38,4,24,12" />
+                    <Frame x:Name="ContentFrame" Grid.Row="2" />
+                </Grid>
+            </NavigationView.Content>
+        </NavigationView>
     </Grid>
 </Window>
